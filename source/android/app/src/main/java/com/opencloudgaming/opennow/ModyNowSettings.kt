@@ -64,6 +64,11 @@ internal class ModyNowLiveState {
      *  Default off (balanced); thermal guard only at extreme status. */
     @Volatile var performanceMode: Boolean = false
         private set
+    /** User display-rate cap (Hz selector), options are the device's
+     *  actual supportedModes rates. Default = panel maximum.
+     *  Effective target = min(selected, panel max, factor x fps). */
+    @Volatile var targetHz: Int = 240
+        private set
 
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
 
@@ -93,6 +98,13 @@ internal class ModyNowLiveState {
         notifyListeners()
     }
 
+    fun setTargetHz(hz: Int) {
+        val coerced = hz.coerceIn(30, 240)
+        if (coerced == targetHz) return
+        targetHz = coerced
+        notifyListeners()
+    }
+
     fun setShowStats(show: Boolean) {
         if (show == showStats) return
         showStats = show
@@ -100,11 +112,12 @@ internal class ModyNowLiveState {
     }
 
     /** Load persisted values without notifying (startup only). */
-    fun load(factor: Int, stats: Boolean, engine: Int = 2, performance: Boolean = false) {
+    fun load(factor: Int, stats: Boolean, engine: Int = 2, performance: Boolean = false, hz: Int = 240) {
         frameGenerationFactor = factor.coerceIn(1, 3)
         showStats = stats
         fgEngine = if (engine == 1) 2 else engine.coerceIn(0, 2)
         performanceMode = performance
+        targetHz = hz.coerceIn(30, 240)
     }
 }
 
@@ -114,6 +127,7 @@ internal object ModyNowPrefs {
     private const val KEY_STATS = "frame_generation_stats"
     private const val KEY_ENGINE = "frame_generation_engine"
     private const val KEY_PERF = "performance_mode"
+    private const val KEY_HZ = "target_hz"
 
     /** The live state every reader/writer shares. */
     val live = ModyNowLiveState()
@@ -133,6 +147,7 @@ internal object ModyNowPrefs {
             // saved ZeroFG-style (1) migrates to Vulkan in load().
             engine = prefs.getInt(KEY_ENGINE, 2),
             performance = prefs.getBoolean(KEY_PERF, false),
+            hz = prefs.getInt(KEY_HZ, availableHz(context).maxOrNull() ?: 120),
         )
     }
 
@@ -170,6 +185,37 @@ internal object ModyNowPrefs {
         live.setPerformanceMode(on)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_PERF, live.performanceMode).apply()
+    }
+
+    /** Actual refresh rates this panel exposes (supportedModes),
+     *  distinct and sorted -- the Hz selector shows exactly these,
+     *  capped at the panel maximum by construction. */
+    fun availableHz(context: Context): List<Int> {
+        val rates = runCatching {
+            val display = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                context.display
+            } else {
+                @Suppress("DEPRECATION")
+                (context.getSystemService(Context.WINDOW_SERVICE)
+                    as android.view.WindowManager).defaultDisplay
+            }
+            display?.supportedModes.orEmpty()
+                .map { kotlin.math.round(it.refreshRate).toInt() }
+                .distinct().sorted()
+        }.getOrDefault(emptyList())
+        return rates.ifEmpty { listOf(60, 120) }
+    }
+
+    fun targetHz(context: Context): Int {
+        ensureLoaded(context)
+        return live.targetHz
+    }
+
+    fun setTargetHz(context: Context, hz: Int) {
+        ensureLoaded(context)
+        live.setTargetHz(hz)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_HZ, live.targetHz).apply()
     }
 
     fun showFrameGenStats(context: Context): Boolean {
@@ -376,6 +422,24 @@ internal fun ModyNowPanel() {
                     ModyNowPrefs.setPerformanceMode(context, it)
                 },
             )
+        }
+        Spacer(Modifier.height(10.dp))
+        var targetHz by remember { mutableIntStateOf(ModyNowPrefs.targetHz(context)) }
+        Text("Display rate (Hz)", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "Target cap for the panel during streams. Effective rate is the " +
+                "lowest of this, your panel maximum and FG factor x stream FPS " +
+                "(2x = 120, 3x = 180). Options are your panel's real rates.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        ModyNowChipRow(
+            options = ModyNowPrefs.availableHz(context).map { it to it.toString() },
+            selected = targetHz,
+        ) { value ->
+            targetHz = value
+            ModyNowPrefs.setTargetHz(context, value)
         }
         Spacer(Modifier.height(18.dp))
         HorizontalDivider()

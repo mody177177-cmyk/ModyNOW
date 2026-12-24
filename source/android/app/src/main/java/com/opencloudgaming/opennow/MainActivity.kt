@@ -753,7 +753,7 @@ class MainActivity : ComponentActivity() {
         // ModyNOW frame generation: request a multiple of the stream rate from the panel
         // (e.g. 60 FPS stream + 2x -> 120 Hz display pacing). Tier limits are untouched.
         val requestedFps = if (active) {
-            (requestedFpsIn * ModyNowPrefs.live.frameGenerationFactor).coerceAtMost(240)
+            minOf(requestedFpsIn * ModyNowPrefs.live.frameGenerationFactor, ModyNowPrefs.live.targetHz)
         } else {
             requestedFpsIn
         }
@@ -786,9 +786,27 @@ class MainActivity : ComponentActivity() {
             null
         }
         val preferredModeId = selectedMode?.id ?: 0
-        val preferredRefreshRate = selectedMode?.refreshRate ?: if (active) normalizedStreamDisplayFps(requestedFps) else 0f
+        // v0.29: preferredRefreshRate = FG factor x stream fps (3x -> 180),
+        // capped by the panel max -- not the selected mode's own rate
+        // (185), which some OEMs reject as a window preference and then
+        // ignore the whole mode request, leaving the panel at 120Hz.
+        val panelMaxHz = supportedModes.maxByOrNull { it.refreshRate }?.refreshRate ?: 0f
+        val preferredRefreshRate = if (active) {
+            minOf(normalizedStreamDisplayFps(requestedFps), panelMaxHz)
+                .takeIf { it > 0f } ?: normalizedStreamDisplayFps(requestedFps)
+        } else {
+            0f
+        }
+        DisplayRefreshDiagnostics.updateCompact(supportedModes, selectedMode, preferredRefreshRate)
         val attributes = window.attributes
-        if (!force &&
+        // Retry while the panel has not actually switched: attributes
+        // already carrying our request is not proof the mode changed
+        // (v0.28 disp stayed 120Hz). State emissions re-call this, so a
+        // mismatch keeps re-applying until disp matches or modes= proves
+        // the system caps the panel.
+        val panelSwitched = !active || currentMode == null ||
+            currentMode.refreshRate + 5f >= preferredRefreshRate
+        if (!force && panelSwitched &&
             attributes.preferredDisplayModeId == preferredModeId &&
             kotlin.math.abs(attributes.preferredRefreshRate - preferredRefreshRate) < 0.01f
         ) {

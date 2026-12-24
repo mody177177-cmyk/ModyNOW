@@ -76,6 +76,7 @@ internal fun ModyNowStreamSection(onButtonTone: () -> Unit) {
     var statsOn by remember { mutableStateOf(ModyNowPrefs.showFrameGenStats(context)) }
     var fgEngine by remember { mutableIntStateOf(ModyNowPrefs.fgEngine(context)) }
     var perfMode by remember { mutableStateOf(ModyNowPrefs.performanceMode(context)) }
+    var targetHz by remember { mutableIntStateOf(ModyNowPrefs.targetHz(context)) }
 
     ControlSection("ModyNOW") {
         if (ModyNowPrefs.live.hdrStreamActive) {
@@ -105,6 +106,17 @@ internal fun ModyNowStreamSection(onButtonTone: () -> Unit) {
                 onButtonTone()
                 fgEngine = value
                 ModyNowPrefs.setFgEngine(context, value)
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModyNowPanelLabel("Display rate (Hz)")
+            ModyNowChipRow(
+                options = ModyNowPrefs.availableHz(context).map { it to it.toString() },
+                selected = targetHz,
+            ) { value ->
+                onButtonTone()
+                targetHz = value
+                ModyNowPrefs.setTargetHz(context, value)
             }
         }
         ControlSwitchRow(

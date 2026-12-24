@@ -376,7 +376,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             val panelMaxHz = display?.supportedModes
                 ?.maxByOrNull { it.refreshRate }?.refreshRate
                 ?: display?.refreshRate ?: 120f
-            val vote = minOf(panelMaxHz, frameGen.factor.coerceAtLeast(1) * 60f)
+            val vote = minOf(panelMaxHz, frameGen.factor.coerceAtLeast(1) * 60f, ModyNowPrefs.live.targetHz.toFloat())
                 .coerceAtLeast(60f)
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 surface.setFrameRate(
@@ -549,7 +549,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
                 " held=" + String.format(java.util.Locale.US, "%.1f", frameGen.heldMs) + "ms") +
             " swap=" + String.format(java.util.Locale.US, "%.1f", frameGen.swapMs) + "ms" +
             " vs=" + String.format(java.util.Locale.US, "%.1f", frameGen.vsyncIntervalMs) + "ms" +
-            " disp=" + displayHz.toInt() + "Hz" +
+            " disp=" + displayHz.toInt() + "Hz " + DisplayRefreshDiagnostics.compact() +
             " work=" + String.format(java.util.Locale.US, "%.1f", frameGen.presentMs) + "ms" +
             " p95=" + String.format(java.util.Locale.US, "%.1f", frameGen.frameP95Ms) + "ms" +
             " q=" + frameGen.fgQuality +
@@ -558,6 +558,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " loop=" + String.format(java.util.Locale.US, "%.1f", frameGen.loopMs) + "ms" +
             " wait=" + String.format(java.util.Locale.US, "%.1f", frameGen.waitMs) + "ms" +
             " perf=" + if (frameGen.performanceMode) "on" else "off" +
+            " hz=" + ModyNowPrefs.live.targetHz +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")

@@ -37,6 +37,26 @@ internal object DisplayRefreshDiagnostics {
     }
 
     fun snapshot(): String = latestSnapshot
+
+    @Volatile
+    private var latestCompact = "modes=? req=?"
+
+    // Compact form for the in-stream diag overlay: one screenshot must
+    // prove whether the panel even exposes a >120Hz mode (system/user
+    // refresh setting can cap supportedModes at 120) and what we asked
+    // the window for vs the actual disp= rate next to it.
+    fun compact(): String = latestCompact
+
+    internal fun updateCompact(
+        supportedModes: List<DisplayRefreshMode>,
+        selectedMode: DisplayRefreshMode?,
+        preferredRefreshRate: Float,
+    ) {
+        val rates = supportedModes.map { it.refreshRate.roundToInt() }
+            .distinct().sorted().joinToString("/")
+        latestCompact = "modes=" + rates.ifEmpty { "none" } +
+            " req=" + (selectedMode?.let { "${it.id}:${preferredRefreshRate.roundToInt()}" } ?: "none")
+    }
 }
 
 internal fun selectStreamDisplayMode(
@@ -46,6 +66,22 @@ internal fun selectStreamDisplayMode(
 ): DisplayRefreshMode? {
     if (supportedModes.isEmpty()) return null
     val target = requestedFps.coerceIn(MIN_STREAM_DISPLAY_FPS, MAX_STREAM_DISPLAY_FPS).toFloat()
+    // v0.29: FG 3x (target >120) forces the panel's MAXIMUM refresh mode.
+    // v0.28 tablet diag still showed disp=120Hz/source40/displayed120:
+    // cadence/resolution matching kept landing on a 120Hz mode. Prefer a
+    // same-resolution mode only if it reaches the target, else take the
+    // highest-rate mode whatever its resolution.
+    if (target > 120f) {
+        val sameRes = currentMode?.let { current ->
+            supportedModes.filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight &&
+                    it.refreshRate + STREAM_REFRESH_TOLERANCE_FPS >= target
+            }
+        }.orEmpty()
+        return sameRes.maxByOrNull { it.refreshRate }
+            ?: supportedModes.maxByOrNull { it.refreshRate }
+    }
     val resolutionMatched = currentMode?.let { current ->
         supportedModes.filter { mode ->
             mode.physicalWidth == current.physicalWidth && mode.physicalHeight == current.physicalHeight
