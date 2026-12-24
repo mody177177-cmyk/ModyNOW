@@ -1616,7 +1616,11 @@ class NativeStreamClient(
                 mouseSuppressNextAbsoluteDelta = true
                 rememberMousePosition(event)
                 flushPendingMouseMove()
-                sendExternalMouseButton(event.primaryMouseButton(), pressed = true)
+                // Full bitmask: press every button in buttonState not already held, so a
+                // left click while right is held (hold-ADS) adds left without touching right.
+                val heldNow = (1..5).filter { forwardedPhysicalInput.isMouseButtonPressed(it) }.toSet()
+                MouseButtonEdges.pressEdges(heldNow, event.buttonState, event.actionButton)
+                    .forEach { sendExternalMouseButton(it, pressed = true) }
             }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL,
@@ -1625,7 +1629,12 @@ class NativeStreamClient(
                 mouseSuppressNextAbsoluteDelta = true
                 flushPendingMouseMove()
                 if (shouldReleaseExternalMouseButton(event.actionMasked)) {
-                    sendExternalMouseButton(event.primaryMouseButton(), pressed = false)
+                    // Release only buttons no longer in buttonState. ACTION_UP after a left
+                    // click while right stays held carries buttonState=SECONDARY; the old
+                    // primaryMouseButton() turned that into a right-button UP and cancelled ADS.
+                    val heldNow = (1..5).filter { forwardedPhysicalInput.isMouseButtonPressed(it) }.toSet()
+                    MouseButtonEdges.releaseEdges(heldNow, event.buttonState, event.actionButton)
+                        .forEach { sendExternalMouseButton(it, pressed = false) }
                 } else {
                     // requestPointerCapture() cancels the old view gesture even though the
                     // physical button remains down. Preserve the cloud-side hold until the
