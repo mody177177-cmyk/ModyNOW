@@ -59,6 +59,11 @@ internal class ModyNowLiveState {
         private set
     /** Published by the video surface so the panel can warn about HDR. */
     @Volatile var hdrStreamActive: Boolean = false
+    /** Performance mode for strong devices (gaming tablets): full FG
+     *  quality, no perf-guard downscale, sustained-performance hint.
+     *  Default off (balanced); thermal guard only at extreme status. */
+    @Volatile var performanceMode: Boolean = false
+        private set
 
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
 
@@ -82,6 +87,12 @@ internal class ModyNowLiveState {
         notifyListeners()
     }
 
+    fun setPerformanceMode(on: Boolean) {
+        if (on == performanceMode) return
+        performanceMode = on
+        notifyListeners()
+    }
+
     fun setShowStats(show: Boolean) {
         if (show == showStats) return
         showStats = show
@@ -89,10 +100,11 @@ internal class ModyNowLiveState {
     }
 
     /** Load persisted values without notifying (startup only). */
-    fun load(factor: Int, stats: Boolean, engine: Int = 2) {
+    fun load(factor: Int, stats: Boolean, engine: Int = 2, performance: Boolean = false) {
         frameGenerationFactor = factor.coerceIn(1, 3)
         showStats = stats
         fgEngine = if (engine == 1) 2 else engine.coerceIn(0, 2)
+        performanceMode = performance
     }
 }
 
@@ -101,6 +113,7 @@ internal object ModyNowPrefs {
     private const val KEY_FG = "frame_generation_factor"
     private const val KEY_STATS = "frame_generation_stats"
     private const val KEY_ENGINE = "frame_generation_engine"
+    private const val KEY_PERF = "performance_mode"
 
     /** The live state every reader/writer shares. */
     val live = ModyNowLiveState()
@@ -119,6 +132,7 @@ internal object ModyNowPrefs {
             // smoother/cleaner); an explicitly saved ModyNOW (0) is kept,
             // saved ZeroFG-style (1) migrates to Vulkan in load().
             engine = prefs.getInt(KEY_ENGINE, 2),
+            performance = prefs.getBoolean(KEY_PERF, false),
         )
     }
 
@@ -144,6 +158,18 @@ internal object ModyNowPrefs {
         live.setFgEngine(engine)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putInt(KEY_ENGINE, live.fgEngine).apply()
+    }
+
+    fun performanceMode(context: Context): Boolean {
+        ensureLoaded(context)
+        return live.performanceMode
+    }
+
+    fun setPerformanceMode(context: Context, on: Boolean) {
+        ensureLoaded(context)
+        live.setPerformanceMode(on)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_PERF, live.performanceMode).apply()
     }
 
     fun showFrameGenStats(context: Context): Boolean {
@@ -325,6 +351,29 @@ internal fun ModyNowPanel() {
                 onCheckedChange = {
                     showStats = it
                     ModyNowPrefs.setShowFrameGenStats(context, it)
+                },
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        var perfMode by remember {
+            androidx.compose.runtime.mutableStateOf(ModyNowPrefs.performanceMode(context))
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Performance mode", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "For strong devices like gaming tablets: full frame-generation " +
+                        "quality, no quality downscaling, sustained-performance hint. " +
+                        "Uses more battery and heat. Balanced (off) is the default.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = perfMode,
+                onCheckedChange = {
+                    perfMode = it
+                    ModyNowPrefs.setPerformanceMode(context, it)
                 },
             )
         }

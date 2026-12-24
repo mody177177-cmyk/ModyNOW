@@ -228,10 +228,13 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
                 // view size, so first frames are not full-panel either.
                 val viewWidth = fgView.width
                 val viewHeight = fgView.height
-                if (viewWidth > 2048 && viewHeight > 0) {
-                    val cappedHeight = viewHeight * 2048 / viewWidth
-                    holder.setFixedSize(2048, cappedHeight)
-                    frameGen.setSurface(holder.surface, 2048, cappedHeight)
+                // Performance mode (gaming tablets) presents uncapped;
+                // balanced keeps the 2048 cap that phones can sustain.
+                val presentCap = if (ModyNowPrefs.live.performanceMode) 4096 else 2048
+                if (viewWidth > presentCap && viewHeight > 0) {
+                    val cappedHeight = viewHeight * presentCap / viewWidth
+                    holder.setFixedSize(presentCap, cappedHeight)
+                    frameGen.setSurface(holder.surface, presentCap, cappedHeight)
                 } else {
                     frameGen.setSurface(holder.surface, viewWidth, viewHeight)
                 }
@@ -385,6 +388,19 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         // v0.6/v0.7 toggles silently did nothing on Mody's phone.
         frameGen.factor = ModyNowPrefs.live.frameGenerationFactor
         frameGen.engine = ModyNowPrefs.live.fgEngine
+        if (frameGen.performanceMode != ModyNowPrefs.live.performanceMode) {
+            frameGen.performanceMode = ModyNowPrefs.live.performanceMode
+            // Sustained-performance hint: tells the OEM power HAL this
+            // window wants steady clocks (gaming tablets hold them
+            // easily). UI-thread only, best-effort.
+            val perf = frameGen.performanceMode
+            post {
+                runCatching {
+                    (context as? android.app.Activity)?.window
+                        ?.setSustainedPerformanceMode(perf)
+                }
+            }
+        }
         if (frameGen.factor != lastFgFactor || frameGen.engine != lastEngine) {
             lastFgFactor = frameGen.factor
             lastEngine = frameGen.engine
@@ -404,6 +420,21 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
                     val pm = context.getSystemService(android.content.Context.POWER_SERVICE)
                         as android.os.PowerManager
                     frameGen.thermalStatus = pm.currentThermalStatus
+                }
+            }
+            // Frame-rate vote follows FG factor and panel rate: 2x on a
+            // 185Hz tablet votes 120 (seamless switch if the panel can),
+            // 3x votes up to 180. A fixed 120 vote fought high-refresh
+            // panels and presents bunched (tablet p95=18.2ms).
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                runCatching {
+                    val panelHz = display?.refreshRate ?: 120f
+                    val vote = minOf(panelHz, frameGen.factor * 60f)
+                        .coerceAtLeast(60f)
+                    fgView?.holder?.surface?.setFrameRate(
+                        vote,
+                        android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                    )
                 }
             }
             post {
@@ -507,6 +538,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " therm=" + frameGen.thermalStatus +
             " loop=" + String.format(java.util.Locale.US, "%.1f", frameGen.loopMs) + "ms" +
             " wait=" + String.format(java.util.Locale.US, "%.1f", frameGen.waitMs) + "ms" +
+            " perf=" + if (frameGen.performanceMode) "on" else "off" +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
         fgStats.text = fgLabel + "  source " +

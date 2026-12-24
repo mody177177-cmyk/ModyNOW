@@ -75,6 +75,7 @@ internal fun ModyNowStreamSection(onButtonTone: () -> Unit) {
     var stretchPercent by remember { mutableFloatStateOf(ModyNowPrefs.stretchCustomPercent(context)) }
     var statsOn by remember { mutableStateOf(ModyNowPrefs.showFrameGenStats(context)) }
     var fgEngine by remember { mutableIntStateOf(ModyNowPrefs.fgEngine(context)) }
+    var perfMode by remember { mutableStateOf(ModyNowPrefs.performanceMode(context)) }
 
     ControlSection("ModyNOW") {
         if (ModyNowPrefs.live.hdrStreamActive) {
@@ -106,6 +107,16 @@ internal fun ModyNowStreamSection(onButtonTone: () -> Unit) {
                 ModyNowPrefs.setFgEngine(context, value)
             }
         }
+        ControlSwitchRow(
+            label = "Performance mode",
+            checked = perfMode,
+            onCheckedChange = { value ->
+                onButtonTone()
+                perfMode = value
+                ModyNowPrefs.setPerformanceMode(context, value)
+            },
+            value = if (perfMode) "Full quality, more heat" else "Balanced",
+        )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ModyNowPanelLabel("Stretched display")
             ModyNowChipRow(
