@@ -249,6 +249,50 @@ object NativeStreamInputRouter {
         private set
 
     /**
+     * v0.32 ESC dedupe: one physical ESC can arrive twice -- Android
+     * exits pointer capture (capture path forwards ESC) AND the
+     * keyboard driver reports KEYCODE_BACK (BACK>ESC path) -- so the
+     * game got ESC twice and the pause menu opened then closed. Any
+     * ESC DOWN sent to the game claims a 300ms window; another ESC
+     * DOWN inside it (any path) is swallowed. escapeSentCount is the
+     * diag esc=N: one press must increment it by exactly 1.
+     */
+    @Volatile
+    var escapeSentCount: Int = 0
+        private set
+    /** v0.35 input watchdog re-assertions (diag wd=). Counting up
+     *  every ~2s in-stream proves the watchdog runs; input still dead
+     *  with wd counting + input:game points below the app (panel /
+     *  system settings), not at streamUi/focus state. */
+    @Volatile
+    var watchdogCount: Int = 0
+    @Volatile
+    private var lastEscapeSentMs: Long = 0L
+    /** Set when an ESC DOWN was deduped so its UP is swallowed too. */
+    @Volatile
+    private var suppressNextEscapeUp: Boolean = false
+
+    private fun claimEscapeDown(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastEscapeSentMs < 300L) {
+            suppressNextEscapeUp = true
+            return false
+        }
+        lastEscapeSentMs = now
+        escapeSentCount++
+        suppressNextEscapeUp = false
+        return true
+    }
+
+    private fun claimEscapeUp(): Boolean {
+        if (suppressNextEscapeUp) {
+            suppressNextEscapeUp = false
+            return false
+        }
+        return true
+    }
+
+    /**
      * Android reserves ESC to exit mouse pointer capture: with capture
      * active (shooter mouse-look) the key never reaches dispatchKeyEvent,
      * capture just ends (v0.30: ESC dead in game). MainActivity calls this
@@ -257,6 +301,12 @@ object NativeStreamInputRouter {
     fun dispatchEscapeFromPointerCapture(): Boolean {
         if (streamUiActive) return false
         val current = client ?: return false
+        // v0.32 dedupe: BACK>ESC may have just sent this same press.
+        // Return true so capture is still re-requested either way.
+        if (!claimEscapeDown()) {
+            suppressNextEscapeUp = false
+            return true
+        }
         val now = android.os.SystemClock.uptimeMillis()
         for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             current.dispatchKey(KeyEvent(
@@ -856,7 +906,14 @@ object NativeStreamInputRouter {
         ) {
             // Preserve the physical DOWN/UP pair and modifiers, but discard the Back scan code.
             // Consume even during reconnect so Android cannot turn it into local navigation.
-            if (event.action == KeyEvent.ACTION_DOWN) lastKeyDiag = "BACK>ESC:game"
+            // v0.32 dedupe: pointer-capture path may have sent this
+            // same ESC press already; swallow the duplicate pair.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0 && !claimEscapeDown()) return true
+                lastKeyDiag = "BACK>ESC:game"
+            } else if (!claimEscapeUp()) {
+                return true
+            }
             client?.dispatchKey(KeyEvent(
                 event.downTime, event.eventTime, event.action, KeyEvent.KEYCODE_ESCAPE,
                 event.repeatCount, event.metaState, event.deviceId, 0, event.flags,
@@ -885,7 +942,13 @@ object NativeStreamInputRouter {
             // Keep Escape owned by the game while a stream is attached. If input is briefly
             // unavailable during reconnect, letting the event fall through invokes Android's
             // Back/Home handling on some devices.
-            if (event.action == KeyEvent.ACTION_DOWN) lastKeyDiag = "ESC:game"
+            // v0.32 dedupe vs the pointer-capture ESC for the same press.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0 && !claimEscapeDown()) return true
+                lastKeyDiag = "ESC:game"
+            } else if (!claimEscapeUp()) {
+                return true
+            }
             current.dispatchKey(event)
             return true
         }

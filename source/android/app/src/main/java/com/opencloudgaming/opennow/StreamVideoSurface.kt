@@ -219,7 +219,15 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
                 val viewHeight = fgView.height
                 // Performance mode (gaming tablets) presents uncapped;
                 // balanced keeps the 2048 cap that phones can sustain.
-                val presentCap = if (ModyNowPrefs.live.performanceMode) 4096 else 2048
+                // v0.35: 3x caps present at 1920 even in performance
+                // mode -- three full-res presents per source frame was
+                // work~18ms and displayed fell from 170. Compositor
+                // upscales; generated-frame detail loss is minor.
+                val presentCap = when {
+                    ModyNowPrefs.live.frameGenerationFactor >= 3 -> 1920
+                    ModyNowPrefs.live.performanceMode -> 4096
+                    else -> 2048
+                }
                 if (viewWidth > presentCap && viewHeight > 0) {
                     val cappedHeight = viewHeight * presentCap / viewWidth
                     holder.setFixedSize(presentCap, cappedHeight)
@@ -566,6 +574,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
             " esc=" + NativeStreamInputRouter.escapeSentCount +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
+            " wd=" + NativeStreamInputRouter.watchdogCount +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
         fgStats.text = fgLabel + "  source " +

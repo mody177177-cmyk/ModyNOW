@@ -193,7 +193,11 @@ internal object RefreshUnlock {
         val r = context.contentResolver
         android.provider.Settings.System.putInt(r, "lock_refresh_rate", 1)
         android.provider.Settings.System.putInt(r, "peak_refresh_rate", hz)
-        android.provider.Settings.System.putInt(r, "min_refresh_rate", hz)
+        // v0.35: min stays 60. v0.34 wrote min=185; pinning the panel
+        // minimum to max rate coincided with dead touch + gamepad on
+        // the RedMagic tablet (touch sampling / input pipeline pinned
+        // with the panel). Peak + lock is the unlock; min must not pin.
+        android.provider.Settings.System.putInt(r, "min_refresh_rate", 60)
         true
     }.getOrDefault(false)
 

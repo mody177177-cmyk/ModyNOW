@@ -19,7 +19,7 @@ browser/files app). Android 7.0+ , arm64.
 - On-device frame generation (2x / 3x), ZeroFG Vulkan engine by default
 - In-game settings panel: frame generation, stretched display, crosshair,
   stats overlay
-- Performance mode for gaming tablets / high-refresh displays
+- Performance mode for gaming tablets / high-refresh displays (auto-on above 120 Hz or at FG 3x)
 - Hz selector (your panel's real rates) + 3x FG up to 180 displayed FPS
   (120-185 Hz pacing, full FG quality)
 - Touch controls, physical controller, keyboard and mouse

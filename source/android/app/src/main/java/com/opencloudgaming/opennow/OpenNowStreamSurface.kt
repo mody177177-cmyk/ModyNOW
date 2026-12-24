@@ -578,6 +578,29 @@ internal fun StreamScreen(
         }
     }
 
+    // v0.35 input watchdog: v0.34 unlock (WRITE_SETTINGS activity +
+    // min=185 pin + attribute churn) left touch AND gamepad dead
+    // in-stream with no input code changed -- streamUi/focus state
+    // can get stuck across that activity round-trip and nothing
+    // re-asserted it. Every 2s while streaming with no overlay open,
+    // force routing back to the game: streamUi off, touch-controller
+    // visibility re-synced, Compose focus cleared, decor focused.
+    // Overlay open = watchdog idle, panel input untouched.
+    val latestTouchControlsVisible by rememberUpdatedState(touchControlsVisible)
+    LaunchedEffect(streamReady, streamOverlayOpen) {
+        if (!streamReady || streamOverlayOpen) return@LaunchedEffect
+        while (true) {
+            delay(2000L)
+            NativeStreamInputRouter.setStreamUiActive(false)
+            NativeStreamInputRouter.setTouchControllerVisible(latestTouchControlsVisible)
+            activity?.window?.decorView?.let { decor ->
+                decor.clearFocus()
+                if (!decor.hasFocus()) decor.requestFocus()
+            }
+            NativeStreamInputRouter.watchdogCount++
+        }
+    }
+
     LaunchedEffect(client, tvProfile, state.settings.controllerMouseAutoArmOnTv) {
         client.updateAndroidTvProfile(tvProfile)
         client.updateControllerMouseAssistAutoArm(tvProfile && state.settings.controllerMouseAutoArmOnTv)

@@ -62,8 +62,15 @@ internal class ModyNowLiveState {
     /** Performance mode for strong devices (gaming tablets): full FG
      *  quality, no perf-guard downscale, sustained-performance hint.
      *  Default off (balanced); thermal guard only at extreme status. */
-    @Volatile var performanceMode: Boolean = false
-        private set
+    @Volatile private var performanceModeUser: Boolean = false
+    /** v0.35: effective performance mode. Auto-on when the selected
+     *  rate is >120Hz or FG is 3x -- sustaining 170-185 displayed
+     *  needs sustained clocks + doubled guard thresholds, and asking
+     *  the user to also flip this switch was a silent failure mode
+     *  (displayed dropped from 170 at 3x). User switch still forces
+     *  it on at lower rates. Diag perf= shows this effective value. */
+    val performanceMode: Boolean
+        get() = performanceModeUser || targetHz > 120 || frameGenerationFactor >= 3
     /** User display-rate cap (Hz selector), options are the device's
      *  actual supportedModes rates. Default = panel maximum.
      *  Effective target = min(selected, panel max, factor x fps). */
@@ -93,8 +100,8 @@ internal class ModyNowLiveState {
     }
 
     fun setPerformanceMode(on: Boolean) {
-        if (on == performanceMode) return
-        performanceMode = on
+        if (on == performanceModeUser) return
+        performanceModeUser = on
         notifyListeners()
     }
 
@@ -116,7 +123,7 @@ internal class ModyNowLiveState {
         frameGenerationFactor = factor.coerceIn(1, 3)
         showStats = stats
         fgEngine = if (engine == 1) 2 else engine.coerceIn(0, 2)
-        performanceMode = performance
+        performanceModeUser = performance
         targetHz = hz.coerceIn(30, 240)
     }
 }
@@ -184,7 +191,7 @@ internal object ModyNowPrefs {
         ensureLoaded(context)
         live.setPerformanceMode(on)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_PERF, live.performanceMode).apply()
+            .edit().putBoolean(KEY_PERF, on).apply()
     }
 
     /** Actual refresh rates this panel exposes (supportedModes),
@@ -410,7 +417,7 @@ internal fun ModyNowPanel() {
                 Text(
                     "For strong devices like gaming tablets: full frame-generation " +
                         "quality, no quality downscaling, sustained-performance hint. " +
-                        "Uses more battery and heat. Balanced (off) is the default.",
+                        "Uses more battery and heat. Auto-on above 120 Hz or at FG 3x.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -451,7 +458,8 @@ internal fun ModyNowPanel() {
         Text("Refresh unlock (RedMagic/ZTE)", style = MaterialTheme.typography.bodyLarge)
         Text(
             "Some tablets cap non-whitelisted apps at 120 Hz. Unlock writes " +
-                "the system refresh lock at the selected Hz (needs the " +
+                "the system refresh lock at the selected Hz, min stays 60 " +
+                "(needs the " +
                 "modify-system-settings permission). Restore puts 120/60 back. " +
                 "Current: " + unlockStatus,
             style = MaterialTheme.typography.bodyMedium,

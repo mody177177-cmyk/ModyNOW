@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private var streamDisplayRefreshFps = 60
     private var hzRetryCount = 0
     private var pinAppliedRate = -1f
+    private var hzRetryPending = false
     // Toggling frame generation in the in-game panel must re-request the
     // display mode immediately: starting at FG off selected a 60 Hz mode,
     // and generated frames were then vsync-capped at 60 presents/second
@@ -872,12 +873,21 @@ class MainActivity : ComponentActivity() {
                     // preferredMin/MaxDisplayRefreshRate are hidden
                     // fields on some SDKs: set via reflection.
                     if (Build.VERSION.SDK_INT >= 30) {
+                        // v0.35: max pinned to selected, min only 60 --
+                        // min=max=185 coincided with dead touch/gamepad.
+                        // Mark attempted even if reflection throws:
+                        // v0.34 only set pinAppliedRate on success, so a
+                        // hidden-field failure made attributesMatch false
+                        // forever and every state emission rewrote
+                        // window.attributes on the main thread (input
+                        // starvation suspect). One attempt per rate.
                         runCatching {
                             val cls = android.view.WindowManager.LayoutParams::class.java
-                            cls.getField("preferredMinDisplayRefreshRate").setFloat(this, pinRate)
+                            cls.getField("preferredMinDisplayRefreshRate")
+                                .setFloat(this, if (pinRate > 0f) minOf(60f, pinRate) else 0f)
                             cls.getField("preferredMaxDisplayRefreshRate").setFloat(this, pinRate)
-                            pinAppliedRate = pinRate
                         }
+                        pinAppliedRate = pinRate
                     }
                 }
             }
@@ -900,9 +910,14 @@ class MainActivity : ComponentActivity() {
         // Keep re-asking until the panel actually switches (OEMs often
         // ignore the first request or apply it seconds later). Bounded:
         // 20 retries x 500ms, reset whenever the user changes Hz/FG.
-        if (active && !panelSwitched && hzRetryCount < 20) {
+        if (active && !panelSwitched && hzRetryCount < 20 && !hzRetryPending) {
+            // v0.35: single retry chain. State emissions re-call this
+            // constantly; without the pending guard each emission
+            // spawned another 500ms chain churning the main thread.
+            hzRetryPending = true
             hzRetryCount++
             window?.decorView?.postDelayed({
+                hzRetryPending = false
                 if (streamDisplayRefreshActive) {
                     applyStreamDisplayRefreshRate(true, streamDisplayRefreshFps, force = true)
                 }
