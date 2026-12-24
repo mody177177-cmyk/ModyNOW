@@ -69,6 +69,8 @@
 
     <application
         android:name=".OpenNowApplication"
+        android:appCategory="game"
+        android:isGame="true"
         android:allowBackup="false"
         android:banner="@drawable/opennow_banner"
         android:hardwareAccelerated="true"
