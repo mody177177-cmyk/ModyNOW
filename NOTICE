@@ -1,0 +1,13 @@
+ModyNOW
+Copyright (c) 2026 Mody
+
+This product includes software developed by the OpenNOW project
+(OpenCloudGaming/OpenNOW), licensed under the MIT License. See LICENSE.
+
+This product includes ZeroFG 1.3 (ZeroFGLabs/ZeroFG), licensed under the
+Apache License, Version 2.0. Changes were made to integrate ZeroFG into
+this app's Vulkan presentation path. A copy of the Apache License 2.0 is
+available at http://www.apache.org/licenses/LICENSE-2.0
+
+GeForce NOW and NVIDIA are trademarks of NVIDIA Corporation. This product
+is not affiliated with or endorsed by NVIDIA.
