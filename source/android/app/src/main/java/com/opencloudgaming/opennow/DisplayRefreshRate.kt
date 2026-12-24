@@ -51,11 +51,14 @@ internal object DisplayRefreshDiagnostics {
         supportedModes: List<DisplayRefreshMode>,
         selectedMode: DisplayRefreshMode?,
         preferredRefreshRate: Float,
+        lockRefreshRate: Int? = null,
+        peakRefreshRate: Int? = null,
     ) {
         val rates = supportedModes.map { it.refreshRate.roundToInt() }
             .distinct().sorted().joinToString("/")
         latestCompact = "modes=" + rates.ifEmpty { "none" } +
-            " req=" + (selectedMode?.let { "${it.id}:${preferredRefreshRate.roundToInt()}" } ?: "none")
+            " req=" + (selectedMode?.let { "${it.id}:${preferredRefreshRate.roundToInt()}" } ?: "none") +
+            " lock=" + (lockRefreshRate?.toString() ?: "?") + " peak=" + (peakRefreshRate?.toString() ?: "?")
     }
 }
 
@@ -166,3 +169,43 @@ private const val MIN_STREAM_DISPLAY_FPS = 30
 private const val MAX_STREAM_DISPLAY_FPS = 360
 private const val STREAM_REFRESH_TOLERANCE_FPS = 0.5f
 private const val STREAM_CADENCE_TOLERANCE = 0.01f
+
+
+/** v0.34 in-app refresh unlock (no ADB): with the user-granted
+ *  WRITE_SETTINGS permission, write the ZTE/RedMagic system settings
+ *  that lock the panel rate. Restore writes the safe defaults. */
+internal object RefreshUnlock {
+    fun canWrite(context: android.content.Context): Boolean =
+        android.provider.Settings.System.canWrite(context)
+
+    fun requestPermission(context: android.content.Context) {
+        runCatching {
+            context.startActivity(
+                android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                    android.net.Uri.parse("package:" + context.packageName),
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    fun unlock(context: android.content.Context, hz: Int): Boolean = runCatching {
+        val r = context.contentResolver
+        android.provider.Settings.System.putInt(r, "lock_refresh_rate", 1)
+        android.provider.Settings.System.putInt(r, "peak_refresh_rate", hz)
+        android.provider.Settings.System.putInt(r, "min_refresh_rate", hz)
+        true
+    }.getOrDefault(false)
+
+    fun restore(context: android.content.Context): Boolean = runCatching {
+        val r = context.contentResolver
+        android.provider.Settings.System.putInt(r, "lock_refresh_rate", 0)
+        android.provider.Settings.System.putInt(r, "peak_refresh_rate", 120)
+        android.provider.Settings.System.putInt(r, "min_refresh_rate", 60)
+        true
+    }.getOrDefault(false)
+
+    fun read(context: android.content.Context, key: String): Int? = runCatching {
+        android.provider.Settings.System.getInt(context.contentResolver, key)
+    }.getOrNull()
+}

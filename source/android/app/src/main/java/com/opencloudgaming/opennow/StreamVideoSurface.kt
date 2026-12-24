@@ -237,6 +237,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         })
         direct?.holder?.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
+                voteFrameRate(holder.surface)
                 decoderTarget = when {
                     !acceptingFrames || (!hdr && !prefersDirectSdr) -> null
                     hdr && StreamHdr.displayProfile(context) == null -> null
@@ -458,7 +459,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             // 185Hz tablet votes 120 (seamless switch if the panel can),
             // 3x votes up to 180. A fixed 120 vote fought high-refresh
             // panels and presents bunched (tablet p95=18.2ms).
-            fgView?.holder?.surface?.let { voteFrameRate(it) }
+            surfaces.forEach { runCatching { it.holder.surface?.let { s -> voteFrameRate(s) } } }
             post {
                 if (!acceptingFrames) return@post
                 crosshair.refreshFromPrefs()
@@ -563,6 +564,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " perf=" + if (frameGen.performanceMode) "on" else "off" +
             " hz=" + ModyNowPrefs.live.targetHz +
             " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
+            " esc=" + NativeStreamInputRouter.escapeSentCount +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")

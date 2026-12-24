@@ -441,6 +441,45 @@ internal fun ModyNowPanel() {
             targetHz = value
             ModyNowPrefs.setTargetHz(context, value)
         }
+        Spacer(Modifier.height(10.dp))
+        var unlockStatus by remember {
+            androidx.compose.runtime.mutableStateOf(
+                "lock=" + (RefreshUnlock.read(context, "lock_refresh_rate")?.toString() ?: "?") +
+                    " peak=" + (RefreshUnlock.read(context, "peak_refresh_rate")?.toString() ?: "?"),
+            )
+        }
+        Text("Refresh unlock (RedMagic/ZTE)", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "Some tablets cap non-whitelisted apps at 120 Hz. Unlock writes " +
+                "the system refresh lock at the selected Hz (needs the " +
+                "modify-system-settings permission). Restore puts 120/60 back. " +
+                "Current: " + unlockStatus,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row {
+            TextButton(onClick = {
+                if (!RefreshUnlock.canWrite(context)) {
+                    RefreshUnlock.requestPermission(context)
+                    unlockStatus = "allow permission, then tap Unlock again"
+                } else {
+                    val ok = RefreshUnlock.unlock(context, targetHz)
+                    unlockStatus = (if (ok) "unlocked " else "failed ") +
+                        "lock=" + (RefreshUnlock.read(context, "lock_refresh_rate")?.toString() ?: "?") +
+                        " peak=" + (RefreshUnlock.read(context, "peak_refresh_rate")?.toString() ?: "?")
+                }
+            }) { Text("Unlock " + targetHz + " Hz") }
+            TextButton(onClick = {
+                if (!RefreshUnlock.canWrite(context)) {
+                    RefreshUnlock.requestPermission(context)
+                } else {
+                    RefreshUnlock.restore(context)
+                    unlockStatus = "restored lock=" +
+                        (RefreshUnlock.read(context, "lock_refresh_rate")?.toString() ?: "?") +
+                        " peak=" + (RefreshUnlock.read(context, "peak_refresh_rate")?.toString() ?: "?")
+                }
+            }) { Text("Restore") }
+        }
         Spacer(Modifier.height(18.dp))
         HorizontalDivider()
         Spacer(Modifier.height(18.dp))

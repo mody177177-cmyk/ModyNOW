@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
     // value made force-reapplies multiply again.
     private var streamDisplayRefreshFps = 60
     private var hzRetryCount = 0
+    private var pinAppliedRate = -1f
     // Toggling frame generation in the in-game panel must re-request the
     // display mode immediately: starting at FG off selected a 60 Hz mode,
     // and generated frames were then vsync-capped at 60 presents/second
@@ -819,19 +820,33 @@ class MainActivity : ComponentActivity() {
         } else {
             0f
         }
-        DisplayRefreshDiagnostics.updateCompact(supportedModes, selectedMode, preferredRefreshRate)
+        DisplayRefreshDiagnostics.updateCompact(
+            supportedModes, selectedMode, preferredRefreshRate,
+            RefreshUnlock.read(this, "lock_refresh_rate"),
+            RefreshUnlock.read(this, "peak_refresh_rate"),
+        )
         val attributes = window.attributes
         // Retry while the panel has not actually switched: attributes
         // already carrying our request is not proof the mode changed
         // (v0.28 disp stayed 120Hz). State emissions re-call this, so a
         // mismatch keeps re-applying until disp matches or modes= proves
         // the system caps the panel.
-        val panelSwitched = !active || currentMode == null ||
-            kotlin.math.abs(currentMode.refreshRate - preferredRefreshRate) <= 2f
-        if (!force && panelSwitched &&
-            attributes.preferredDisplayModeId == preferredModeId &&
-            kotlin.math.abs(attributes.preferredRefreshRate - preferredRefreshRate) < 0.01f
-        ) {
+        // v0.32: compare against the SELECTED MODE's rate, not
+        // preferredRefreshRate. Selected 180 on a 185Hz panel picks the
+        // 185 mode; comparing current 185 against preferred 180 never
+        // counted as switched, so the retry loop churned window
+        // attributes for its full 20 retries.
+        val panelSwitched = !active || currentMode == null || selectedMode == null ||
+            kotlin.math.abs(currentMode.refreshRate - selectedMode.refreshRate) <= 2f
+        // v0.34 bypass attempt: pin min AND max to the selected rate.
+        // RedMagic caps non-whitelisted apps at 120Hz despite
+        // modes=.../185 req=185; a min=max window preference is the
+        // strongest app-side signal Android exposes.
+        val pinRate = if (active) preferredRefreshRate else 0f
+        val attributesMatch = attributes.preferredDisplayModeId == preferredModeId &&
+            kotlin.math.abs(attributes.preferredRefreshRate - preferredRefreshRate) < 0.01f &&
+            (Build.VERSION.SDK_INT < 30 || pinAppliedRate == pinRate)
+        if (!force && panelSwitched && attributesMatch) {
             DisplayRefreshDiagnostics.update(
                 active = active,
                 requestedFps = requestedFps,
@@ -847,9 +862,24 @@ class MainActivity : ComponentActivity() {
         var applied = false
         var failure: Throwable? = null
         runCatching {
-            window.attributes = attributes.apply {
-                preferredDisplayModeId = preferredModeId
-                this.preferredRefreshRate = preferredRefreshRate
+            // v0.32: only write window.attributes when something
+            // actually changes; retries while the panel is still
+            // switching must not rewrite identical attributes.
+            if (!attributesMatch) {
+                window.attributes = attributes.apply {
+                    preferredDisplayModeId = preferredModeId
+                    this.preferredRefreshRate = preferredRefreshRate
+                    // preferredMin/MaxDisplayRefreshRate are hidden
+                    // fields on some SDKs: set via reflection.
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        runCatching {
+                            val cls = android.view.WindowManager.LayoutParams::class.java
+                            cls.getField("preferredMinDisplayRefreshRate").setFloat(this, pinRate)
+                            cls.getField("preferredMaxDisplayRefreshRate").setFloat(this, pinRate)
+                            pinAppliedRate = pinRate
+                        }
+                    }
+                }
             }
             applied = true
         }.onFailure { error ->
