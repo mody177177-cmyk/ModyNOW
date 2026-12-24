@@ -63,6 +63,12 @@ internal fun selectStreamDisplayMode(
         ?: candidates
             .filter { it.refreshRate + STREAM_REFRESH_TOLERANCE_FPS >= target }
             .minByOrNull { it.refreshRate }
+        // v0.28: resolution-matched modes may top out at 120Hz while a
+        // 180/185Hz mode exists at another resolution; 3x FG needs that
+        // mode or presents cap at 120 and source consumption falls to 40.
+        ?: supportedModes
+            .filter { it.refreshRate + STREAM_REFRESH_TOLERANCE_FPS >= target }
+            .minByOrNull { it.refreshRate }
         ?: candidates.maxByOrNull { it.refreshRate }
 }
 

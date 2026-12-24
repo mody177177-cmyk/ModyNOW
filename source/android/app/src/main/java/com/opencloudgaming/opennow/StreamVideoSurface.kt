@@ -198,27 +198,16 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         ModyNowPrefs.live.hdrStreamActive = hdr
         fgView?.holder?.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
-                // Vote for 120Hz presentation on this layer. Without a
+                // Vote for FG presentation rate on this layer. Without a
                 // frame-rate vote SurfaceFlinger may treat the layer as
                 // 60Hz content and consume presents at half rate, filling
                 // the BufferQueue until swapBuffers blocks ~one interval
                 // (swap=9.7ms, source 30/displayed 60 in v0.11 diag).
-                if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    runCatching {
-                        holder.surface.setFrameRate(
-                            120f,
-                            android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                            android.view.Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
-                        )
-                    }
-                } else if (android.os.Build.VERSION.SDK_INT >= 30) {
-                    runCatching {
-                        holder.surface.setFrameRate(
-                            120f,
-                            android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                        )
-                    }
-                }
+                // v0.28: vote from panel MAX rate, not current mode: a
+                // fixed/current 120 vote capped 3x at 120 displayed on a
+                // 180/185Hz tablet (3 presents x 8.3ms = 25ms cycle, so
+                // only 40 source/s consumed, source read 40 not 60).
+                voteFrameRate(holder.surface)
                 // Cap the FG present buffer at 2048 wide: presenting at
                 // 2560-3120px twice per source frame is sustained GPU load
                 // the phone cannot hold; after minutes it thermally
@@ -381,6 +370,46 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         requestLayout()
     }
 
+    private fun voteFrameRate(surface: android.view.Surface) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return
+        runCatching {
+            val panelMaxHz = display?.supportedModes
+                ?.maxByOrNull { it.refreshRate }?.refreshRate
+                ?: display?.refreshRate ?: 120f
+            val vote = minOf(panelMaxHz, frameGen.factor.coerceAtLeast(1) * 60f)
+                .coerceAtLeast(60f)
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                surface.setFrameRate(
+                    vote,
+                    android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                    android.view.Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+                )
+            } else {
+                surface.setFrameRate(
+                    vote,
+                    android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                )
+            }
+        }
+    }
+
+    @Volatile private var padDiagCache = "pad=none"
+    @Volatile private var padDiagAtMs = 0L
+    private fun padDiag(): String {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - padDiagAtMs < 2000) return padDiagCache
+        padDiagAtMs = now
+        padDiagCache = runCatching {
+            val pad = android.view.InputDevice.getDeviceIds().asList()
+                .mapNotNull { android.view.InputDevice.getDevice(it) }
+                .firstOrNull { AndroidControllerInput.isControllerDevice(it) }
+            if (pad == null) "pad=none" else
+                "pad=" + pad.name.replace(Regex("[^A-Za-z0-9]+"), "-").take(24) +
+                    (if (NativeStreamInputRouter.isStreamUiActive()) ":ui" else ":game")
+        }.getOrDefault("pad=?")
+        return padDiagCache
+    }
+
     /** Returns true when frames should go to the frame-generation renderer. */
     private fun updateFrameGenState(): Boolean {
         // Direct in-memory live state, written by the panel/settings the
@@ -426,17 +455,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             // 185Hz tablet votes 120 (seamless switch if the panel can),
             // 3x votes up to 180. A fixed 120 vote fought high-refresh
             // panels and presents bunched (tablet p95=18.2ms).
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                runCatching {
-                    val panelHz = display?.refreshRate ?: 120f
-                    val vote = minOf(panelHz, frameGen.factor * 60f)
-                        .coerceAtLeast(60f)
-                    fgView?.holder?.surface?.setFrameRate(
-                        vote,
-                        android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                    )
-                }
-            }
+            fgView?.holder?.surface?.let { voteFrameRate(it) }
             post {
                 if (!acceptingFrames) return@post
                 crosshair.refreshFromPrefs()
@@ -540,6 +559,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " wait=" + String.format(java.util.Locale.US, "%.1f", frameGen.waitMs) + "ms" +
             " perf=" + if (frameGen.performanceMode) "on" else "off" +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
+            " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
         fgStats.text = fgLabel + "  source " +
             sourceFps.toInt() + " fps  displayed " + displayedFps.toInt() +
