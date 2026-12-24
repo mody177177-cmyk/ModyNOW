@@ -427,9 +427,9 @@ internal fun ModyNowPanel() {
         var targetHz by remember { mutableIntStateOf(ModyNowPrefs.targetHz(context)) }
         Text("Display rate (Hz)", style = MaterialTheme.typography.bodyLarge)
         Text(
-            "Target cap for the panel during streams. Effective rate is the " +
-                "lowest of this, your panel maximum and FG factor x stream FPS " +
-                "(2x = 120, 3x = 180). Options are your panel's real rates.",
+            "Forced display rate during streams: the panel is switched to " +
+                "exactly this rate and presents are paced to it (90 = 90 Hz " +
+                "shown, 180 + FG 3x = 180 FPS). Options are your panel's real rates.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

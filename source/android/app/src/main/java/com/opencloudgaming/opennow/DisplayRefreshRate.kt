@@ -114,6 +114,35 @@ private fun streamCadenceError(refreshRate: Float, streamFps: Float): Float {
     return abs(ratio - ratio.roundToInt().coerceAtLeast(1))
 }
 
+/** v0.31 forced Hz: mode matching the selected rate exactly.
+ *  Exact rate first (same resolution preferred), else the closest rate
+ *  at/above the selection, else panel maximum. 90 selected must not
+ *  land on 180 via cadence matching, and 180 must not land on 120. */
+internal fun selectExactHzDisplayMode(
+    supportedModes: List<DisplayRefreshMode>,
+    currentMode: DisplayRefreshMode?,
+    selectedHz: Int,
+): DisplayRefreshMode? {
+    if (supportedModes.isEmpty()) return null
+    val target = selectedHz.toFloat()
+    fun sameRes(mode: DisplayRefreshMode): Boolean = currentMode != null &&
+        mode.physicalWidth == currentMode.physicalWidth &&
+        mode.physicalHeight == currentMode.physicalHeight
+    val exact = supportedModes.filter { abs(it.refreshRate - target) <= 1f }
+    if (exact.isNotEmpty()) {
+        return exact.firstOrNull { sameRes(it) }
+            ?: exact.maxByOrNull { it.physicalWidth * it.physicalHeight }
+    }
+    val above = supportedModes.filter { it.refreshRate > target }
+    if (above.isNotEmpty()) {
+        val minRate = above.minOf { it.refreshRate }
+        val closest = above.filter { abs(it.refreshRate - minRate) <= 1f }
+        return closest.firstOrNull { sameRes(it) }
+            ?: closest.maxByOrNull { it.physicalWidth * it.physicalHeight }
+    }
+    return supportedModes.maxByOrNull { it.refreshRate }
+}
+
 internal fun normalizedStreamDisplayFps(requestedFps: Int): Float =
     requestedFps.coerceIn(MIN_STREAM_DISPLAY_FPS, MAX_STREAM_DISPLAY_FPS).toFloat()
 

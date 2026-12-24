@@ -64,12 +64,14 @@ class MainActivity : ComponentActivity() {
     // happens inside applyStreamDisplayRefreshRate). Storing the multiplied
     // value made force-reapplies multiply again.
     private var streamDisplayRefreshFps = 60
+    private var hzRetryCount = 0
     // Toggling frame generation in the in-game panel must re-request the
     // display mode immediately: starting at FG off selected a 60 Hz mode,
     // and generated frames were then vsync-capped at 60 presents/second
     // no matter what the panel said (displayed FPS stuck at 60).
     private val modyNowSettingsListener: () -> Unit = {
         runOnUiThread {
+            hzRetryCount = 0
             if (streamDisplayRefreshActive) {
                 applyStreamDisplayRefreshRate(true, streamDisplayRefreshFps, force = true)
             }
@@ -561,6 +563,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onPointerCaptureChanged(hasCapture: Boolean) {
         super.onPointerCaptureChanged(hasCapture)
+        // v0.31 ESC fix: Android exits pointer capture on ESC and swallows
+        // the key. Capture lost while streaming, still enabled and window
+        // focused = ESC press: forward ESC to the game and re-capture so
+        // mouse-look continues. Intentional releases disable capture
+        // first, focus loss clears window focus -- neither sends ESC.
+        if (!hasCapture && streamSystemUiActive && externalMousePointerCaptureEnabled &&
+            hasWindowFocus()
+        ) {
+            if (NativeStreamInputRouter.dispatchEscapeFromPointerCapture()) {
+                nextExternalMousePointerCaptureRequestMs = 0L
+                window?.decorView?.postDelayed({
+                    requestExternalMousePointerCaptureIfNeeded()
+                }, 120L)
+            }
+        }
         if (hasCapture && (!streamSystemUiActive || !externalMousePointerCaptureEnabled || !hasWindowFocus())) {
             cancelExternalMousePointerCapture()
         }
@@ -752,8 +769,12 @@ class MainActivity : ComponentActivity() {
     private fun applyStreamDisplayRefreshRate(active: Boolean, requestedFpsIn: Int, force: Boolean = false) {
         // ModyNOW frame generation: request a multiple of the stream rate from the panel
         // (e.g. 60 FPS stream + 2x -> 120 Hz display pacing). Tier limits are untouched.
+        // v0.31 forced Hz: the selected rate is exact, not a cap. 90
+        // selected = panel forced to the 90Hz mode and presents throttled
+        // to 90; 180 selected + 3x = panel forced to 180. Default 240
+        // resolves to panel maximum below.
         val requestedFps = if (active) {
-            minOf(requestedFpsIn * ModyNowPrefs.live.frameGenerationFactor, ModyNowPrefs.live.targetHz)
+            ModyNowPrefs.live.targetHz
         } else {
             requestedFpsIn
         }
@@ -777,10 +798,10 @@ class MainActivity : ComponentActivity() {
         val supportedModes = display?.supportedModes.orEmpty().map { it.toDisplayRefreshMode() }
         val currentMode = display?.mode?.toDisplayRefreshMode()
         val selectedMode = if (active) {
-            selectStreamDisplayMode(
+            selectExactHzDisplayMode(
                 supportedModes = supportedModes,
                 currentMode = currentMode,
-                requestedFps = requestedFps,
+                selectedHz = requestedFps,
             )
         } else {
             null
@@ -792,8 +813,9 @@ class MainActivity : ComponentActivity() {
         // ignore the whole mode request, leaving the panel at 120Hz.
         val panelMaxHz = supportedModes.maxByOrNull { it.refreshRate }?.refreshRate ?: 0f
         val preferredRefreshRate = if (active) {
-            minOf(normalizedStreamDisplayFps(requestedFps), panelMaxHz)
-                .takeIf { it > 0f } ?: normalizedStreamDisplayFps(requestedFps)
+            // Exact selected rate (90 -> 90.0), capped only by panel max.
+            minOf(requestedFps.toFloat(), panelMaxHz)
+                .takeIf { it > 0f } ?: requestedFps.toFloat()
         } else {
             0f
         }
@@ -805,7 +827,7 @@ class MainActivity : ComponentActivity() {
         // mismatch keeps re-applying until disp matches or modes= proves
         // the system caps the panel.
         val panelSwitched = !active || currentMode == null ||
-            currentMode.refreshRate + 5f >= preferredRefreshRate
+            kotlin.math.abs(currentMode.refreshRate - preferredRefreshRate) <= 2f
         if (!force && panelSwitched &&
             attributes.preferredDisplayModeId == preferredModeId &&
             kotlin.math.abs(attributes.preferredRefreshRate - preferredRefreshRate) < 0.01f
@@ -845,6 +867,19 @@ class MainActivity : ComponentActivity() {
             applied = applied,
             error = failure,
         )
+        // Keep re-asking until the panel actually switches (OEMs often
+        // ignore the first request or apply it seconds later). Bounded:
+        // 20 retries x 500ms, reset whenever the user changes Hz/FG.
+        if (active && !panelSwitched && hzRetryCount < 20) {
+            hzRetryCount++
+            window?.decorView?.postDelayed({
+                if (streamDisplayRefreshActive) {
+                    applyStreamDisplayRefreshRate(true, streamDisplayRefreshFps, force = true)
+                }
+            }, 500L)
+        } else if (panelSwitched) {
+            hzRetryCount = 0
+        }
     }
 
     private fun Display.Mode.toDisplayRefreshMode(): DisplayRefreshMode =

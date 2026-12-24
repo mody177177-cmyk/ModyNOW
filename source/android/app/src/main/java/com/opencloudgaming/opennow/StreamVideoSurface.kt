@@ -376,13 +376,16 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             val panelMaxHz = display?.supportedModes
                 ?.maxByOrNull { it.refreshRate }?.refreshRate
                 ?: display?.refreshRate ?: 120f
-            val vote = minOf(panelMaxHz, frameGen.factor.coerceAtLeast(1) * 60f, ModyNowPrefs.live.targetHz.toFloat())
-                .coerceAtLeast(60f)
+            // v0.31 forced Hz: vote the selected rate exactly.
+            val vote = minOf(panelMaxHz, ModyNowPrefs.live.targetHz.toFloat())
+                .coerceAtLeast(30f)
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 surface.setFrameRate(
                     vote,
                     android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                    android.view.Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+                    // ALWAYS, not ONLY_IF_SEAMLESS: seamless-only let the
+                    // OEM keep 120Hz on the 185Hz tablet (3x stuck at 120).
+                    android.view.Surface.CHANGE_FRAME_RATE_ALWAYS,
                 )
             } else {
                 surface.setFrameRate(
@@ -559,6 +562,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " wait=" + String.format(java.util.Locale.US, "%.1f", frameGen.waitMs) + "ms" +
             " perf=" + if (frameGen.performanceMode) "on" else "off" +
             " hz=" + ModyNowPrefs.live.targetHz +
+            " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
