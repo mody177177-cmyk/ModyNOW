@@ -427,6 +427,8 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         // Direct in-memory live state, written by the panel/settings the
         // moment a chip is tapped. No prefs polling in the chain anymore:
         // v0.6/v0.7 toggles silently did nothing on Mody's phone.
+        ModyNowPrefs.live.tabletDisplay =
+            context.resources.configuration.smallestScreenWidthDp >= 600
         frameGen.factor = ModyNowPrefs.live.frameGenerationFactor
         frameGen.engine = ModyNowPrefs.live.fgEngine
         if (frameGen.performanceMode != ModyNowPrefs.live.performanceMode) {
@@ -577,23 +579,28 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         // v0.38: pad counters on line 1 (they were at the end of the
         // long diag line and got clipped off-screen), plus last pad
         // edge + age and measured pad report rate for BT diagnosis.
-        val padLine = "  padev=" + NativeStreamInputRouter.padEventsReceived +
-            "/" + NativeStreamInputRouter.padEdgesSent +
-            " lastpad=" + NativeStreamInputRouter.lastPadDiag +
+        // v0.43: decisive input values FIRST on line 1, short enough to
+        // never clip: inputmode/evage/cap/padev were at the end of a
+        // long line and invisible in the v0.42 screenshot.
+        val padLine = " inputmode=" + NativeStreamInputRouter.inputModeDiag +
+            " evage=" + NativeStreamInputRouter.padEventAgeLastMs +
+            "/" + NativeStreamInputRouter.padEventAgeMaxMs + "ms" +
+            " cap=" + if (android.os.Build.VERSION.SDK_INT >= 26 && hasPointerCapture()) "on" else "off" +
+            " padev=" + NativeStreamInputRouter.padEventsReceived +
+            "/" + NativeStreamInputRouter.padEdgesSent
+        val padLine2 = "lastpad=" + NativeStreamInputRouter.lastPadDiag +
             ":" + NativeStreamInputRouter.lastPadAgeMs() + "ms" +
             " padrate=" + NativeStreamInputRouter.padRatePerSec + "/s" +
-            " cap=" + if (android.os.Build.VERSION.SDK_INT >= 26 && hasPointerCapture()) "on" else "off" +
-            " inputmode=" + NativeStreamInputRouter.inputModeDiag +
             " kbmfix=" + if (NativeStreamInputRouter.kbmFixEnabled) "on" else "off" +
-            " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
-            " esc=" + NativeStreamInputRouter.escapeSentCount +
             " padpath=" + NativeStreamInputRouter.padPathDiag +
-            " evage=" + NativeStreamInputRouter.padEventAgeLastMs +
-            "/" + NativeStreamInputRouter.padEventAgeMaxMs + "ms"
-        fgStats.text = fgLabel + "  source " +
-            sourceFps.toInt() + " fps  displayed " + displayedFps.toInt() +
-            " fps" + stretchLabel + pathLabel + inputLabel + padLine +
-            "\n" + diag
+            " rs=" + NativeStreamInputRouter.padResends +
+            " states=" + NativeStreamInputRouter.padStateSent +
+            " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
+            " esc=" + NativeStreamInputRouter.escapeSentCount
+        fgStats.text = fgLabel + " source " +
+            sourceFps.toInt() + " displayed " + displayedFps.toInt() +
+            stretchLabel + pathLabel + inputLabel + padLine +
+            "\n" + padLine2 + "\n" + diag
         // Bounds are fixed in onLayout; without this the growing diag
         // text is clipped at the height measured for earlier text.
         fgStats.requestLayout()

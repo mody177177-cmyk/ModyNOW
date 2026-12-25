@@ -4323,9 +4323,13 @@ class NativeStreamClient(
         val generation = ++gamepadEdgeGeneration
         scope.launch {
             delay(8L)
-            if (generation == gamepadEdgeGeneration) sendCurrentGamepadState()
+            if (generation == gamepadEdgeGeneration) {
+                NativeStreamInputRouter.padResends++; sendCurrentGamepadState()
+            }
             delay(12L)
-            if (generation == gamepadEdgeGeneration) sendCurrentGamepadState()
+            if (generation == gamepadEdgeGeneration) {
+                NativeStreamInputRouter.padResends++; sendCurrentGamepadState()
+            }
         }
     }
 
@@ -4349,10 +4353,10 @@ class NativeStreamClient(
             physicalControllerConnected = true
             physicalControllerActive = true
             if (handleControllerMouseEmulationButton(mask, pressed)) {
-                return true
+                NativeStreamInputRouter.padEdgesSent++; return true
             }
             if (handleControllerMouseButton(mask, pressed)) {
-                return true
+                NativeStreamInputRouter.padEdgesSent++; return true
             }
             // v0.41 user idea: physical pad (DS4 BT) buttons go through the
             // virtual touch-button path (touch double-click works, BT pad
@@ -4360,6 +4364,7 @@ class NativeStreamClient(
             // flowing via the physical motion path and merge in the packet.
             NativeStreamInputRouter.padPathDiag = "touch"
             setVirtualButtonFromSource(mask, "physical-pad-$mask", pressed)
+            NativeStreamInputRouter.padEdgesSent++
             scheduleGamepadEdgeResend()
             updateGuideAutoRelease(mask, pressed, activeControllerId)
             return true
@@ -4380,10 +4385,11 @@ class NativeStreamClient(
                 }
                 val mouseSent = handleControllerMouseTrigger(left = true, pressed = pressed)
                 if (mouseSent) {
-                    return true
+                    NativeStreamInputRouter.padEdgesSent++; return true
                 }
                 NativeStreamInputRouter.padPathDiag = "touch"
                 setVirtualTriggerFromSource(left = true, sourceId = "physical-pad-lt", pressed = pressed)
+                NativeStreamInputRouter.padEdgesSent++
                 scheduleGamepadEdgeResend()
                 return true
             }
@@ -4402,10 +4408,11 @@ class NativeStreamClient(
                 }
                 val mouseSent = handleControllerMouseTrigger(left = false, pressed = pressed)
                 if (mouseSent) {
-                    return true
+                    NativeStreamInputRouter.padEdgesSent++; return true
                 }
                 NativeStreamInputRouter.padPathDiag = "touch"
                 setVirtualTriggerFromSource(left = false, sourceId = "physical-pad-rt", pressed = pressed)
+                NativeStreamInputRouter.padEdgesSent++
                 scheduleGamepadEdgeResend()
                 return true
             }
@@ -4513,7 +4520,7 @@ class NativeStreamClient(
     }
 
     private fun sendCurrentGamepadState(controllerId: Int = if (settings.multiControllerEnabled) 0 else activeControllerId): Boolean {
-        NativeStreamInputRouter.padEdgesSent++
+        NativeStreamInputRouter.padStateSent++
         val partiallyReliable = canSendGamepadPartiallyReliable(controllerId)
         val physical = physicalGamepadStates[controllerId]
         val includeVirtual = !settings.multiControllerEnabled || controllerId == 0

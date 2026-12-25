@@ -349,12 +349,17 @@ internal fun StreamScreen(
         physicalControllerPromptOpen || inputModePromptOpen != null || touchLayoutEditing || statusBarDragging
     val streamKeyboardImeVisible = keyboardOpen && WindowInsets.ime.getBottom(density) > 0
     val directClickEnabled = state.settings.androidTouch.mouseDirectClick && touchInputEnabled
-    val externalMousePointerCaptureActive = shouldEnableExternalMousePointerCapture(
-        streamReady = streamReady,
-        streamOverlayOpen = streamOverlayOpen,
-        pointerLockEnabled = state.settings.externalMousePointerLock,
-        directClickEnabled = directClickEnabled,
-    )
+    // v0.43: pointer capture ONLY in keyboard/mouse mode with a physical
+    // kb/mouse. Screenshot showed cap=on with only a DS4 connected (its
+    // touchpad reports SOURCE_MOUSE); capture/focus churn in controller
+    // or touch mode is exactly what breaks pad input.
+    val externalMousePointerCaptureActive = kbmFixOn &&
+        shouldEnableExternalMousePointerCapture(
+            streamReady = streamReady,
+            streamOverlayOpen = streamOverlayOpen,
+            pointerLockEnabled = state.settings.externalMousePointerLock,
+            directClickEnabled = directClickEnabled,
+        )
     DisposableEffect(activity, externalMousePointerCaptureActive) {
         val host = activity as? MainActivity
         host?.setExternalMousePointerCaptureEnabled(externalMousePointerCaptureActive)

@@ -246,6 +246,11 @@ object NativeStreamInputRouter {
     // v0.40 diag counters only (padev/lastpad/padrate in stats overlay).
     @Volatile var padEventsReceived: Int = 0
     @Volatile var padEdgesSent: Int = 0
+    // v0.43: generic gamepad-state sends (motion/touch/keepalive) and
+    // edge resends counted separately; they flooded padEdgesSent
+    // (padev=126/1060) and made received/sent incomparable.
+    @Volatile var padStateSent: Int = 0
+    @Volatile var padResends: Int = 0
     @Volatile var lastPadDiag: String = "none"
     @Volatile private var lastPadAtMs: Long = 0L
     @Volatile var padRatePerSec: Int = 0

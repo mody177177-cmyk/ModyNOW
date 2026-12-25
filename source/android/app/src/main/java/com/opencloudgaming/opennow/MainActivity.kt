@@ -1017,9 +1017,12 @@ class MainActivity : ComponentActivity() {
         val controllerSource =
             AndroidControllerInput.hasControllerSource(source) ||
                 AndroidControllerInput.isControllerEvent(source, deviceId)
+        // v0.43: a known controller (DS4 touchpad) is never a mouse,
+        // even when it advertises SOURCE_MOUSE.
+        if (controllerSource) return false
         return (source and InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE ||
             (source and InputDevice.SOURCE_MOUSE_RELATIVE) == InputDevice.SOURCE_MOUSE_RELATIVE ||
-            ((source and InputDevice.SOURCE_TOUCHPAD) == InputDevice.SOURCE_TOUCHPAD && !controllerSource)
+            (source and InputDevice.SOURCE_TOUCHPAD) == InputDevice.SOURCE_TOUCHPAD
     }
 
     private fun MotionEvent.isControllerMotionEvent(): Boolean =

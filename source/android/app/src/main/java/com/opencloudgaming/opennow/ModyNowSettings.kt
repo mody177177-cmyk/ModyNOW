@@ -69,8 +69,13 @@ internal class ModyNowLiveState {
      *  the user to also flip this switch was a silent failure mode
      *  (displayed dropped from 170 at 3x). User switch still forces
      *  it on at lower rates. Diag perf= shows this effective value. */
+    /** v0.43: tablet-sized display (smallest width >=600dp), published
+     *  by the video surface. Screenshot: perf=off q=0 drop=1513 at
+     *  1920x1200 2x/120Hz -- balanced guard downgraded FG quality and
+     *  dropped frames on a device that easily holds sustained clocks. */
+    @Volatile var tabletDisplay: Boolean = false
     val performanceMode: Boolean
-        get() = performanceModeUser || targetHz > 120 || frameGenerationFactor >= 3
+        get() = performanceModeUser || tabletDisplay || targetHz > 120 || frameGenerationFactor >= 3
     /** User display-rate cap (Hz selector), options are the device's
      *  actual supportedModes rates. Default = panel maximum.
      *  Effective target = min(selected, panel max, factor x fps). */
