@@ -582,7 +582,12 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " lastpad=" + NativeStreamInputRouter.lastPadDiag +
             ":" + NativeStreamInputRouter.lastPadAgeMs() + "ms" +
             " padrate=" + NativeStreamInputRouter.padRatePerSec + "/s" +
-            " cap=" + if (android.os.Build.VERSION.SDK_INT >= 26 && hasPointerCapture()) "on" else "off"
+            " cap=" + if (android.os.Build.VERSION.SDK_INT >= 26 && hasPointerCapture()) "on" else "off" +
+            " inputmode=" + NativeStreamInputRouter.inputModeDiag +
+            " kbmfix=" + if (NativeStreamInputRouter.kbmFixEnabled) "on" else "off" +
+            " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
+            " esc=" + NativeStreamInputRouter.escapeSentCount +
+            " padpath=" + NativeStreamInputRouter.padPathDiag
         fgStats.text = fgLabel + "  source " +
             sourceFps.toInt() + " fps  displayed " + displayedFps.toInt() +
             " fps" + stretchLabel + pathLabel + inputLabel + padLine +

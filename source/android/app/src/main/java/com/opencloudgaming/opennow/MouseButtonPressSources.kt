@@ -25,3 +25,23 @@ internal class MouseButtonPressSources {
 
     fun clear() = sourcesByButton.clear()
 }
+
+/** v0.41 gated hold-ADS fix: full-bitmask edges, only used when kbmfix=on. */
+internal object MouseButtonEdges {
+    private val maskToGfn = listOf(1 to 1, 4 to 2, 2 to 3, 8 to 4, 16 to 5)
+    fun gfnButtonsInMask(mask: Int): Set<Int> =
+        maskToGfn.filter { (bit, _) -> mask and bit != 0 }.map { it.second }.toSet()
+    fun pressEdges(currentlyPressed: Set<Int>, buttonStateMask: Int, actionButtonMask: Int): Set<Int> {
+        val target = gfnButtonsInMask(buttonStateMask) + gfnButtonsInMask(actionButtonMask)
+        return (target.ifEmpty { setOf(1) }) - currentlyPressed
+    }
+    fun releaseEdges(currentlyPressed: Set<Int>, buttonStateMask: Int, actionButtonMask: Int): Set<Int> {
+        val stillHeld = gfnButtonsInMask(buttonStateMask)
+        val action = gfnButtonsInMask(actionButtonMask)
+        return when {
+            action.isNotEmpty() -> currentlyPressed intersect action
+            stillHeld.isNotEmpty() -> currentlyPressed - stillHeld
+            else -> currentlyPressed.ifEmpty { setOf(1) }
+        }
+    }
+}

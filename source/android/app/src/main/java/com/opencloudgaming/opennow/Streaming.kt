@@ -1616,7 +1616,13 @@ class NativeStreamClient(
                 mouseSuppressNextAbsoluteDelta = true
                 rememberMousePosition(event)
                 flushPendingMouseMove()
-                sendExternalMouseButton(event.primaryMouseButton(), pressed = true)
+                if (NativeStreamInputRouter.kbmFixEnabled) {
+                    val heldNow = (1..5).filter { forwardedPhysicalInput.isMouseButtonPressed(it) }.toSet()
+                    MouseButtonEdges.pressEdges(heldNow, event.buttonState, event.actionButton)
+                        .forEach { sendExternalMouseButton(it, pressed = true) }
+                } else {
+                    sendExternalMouseButton(event.primaryMouseButton(), pressed = true)
+                }
             }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL,
@@ -1625,7 +1631,13 @@ class NativeStreamClient(
                 mouseSuppressNextAbsoluteDelta = true
                 flushPendingMouseMove()
                 if (shouldReleaseExternalMouseButton(event.actionMasked)) {
-                    sendExternalMouseButton(event.primaryMouseButton(), pressed = false)
+                    if (NativeStreamInputRouter.kbmFixEnabled) {
+                        val heldNow = (1..5).filter { forwardedPhysicalInput.isMouseButtonPressed(it) }.toSet()
+                        MouseButtonEdges.releaseEdges(heldNow, event.buttonState, event.actionButton)
+                            .forEach { sendExternalMouseButton(it, pressed = false) }
+                    } else {
+                        sendExternalMouseButton(event.primaryMouseButton(), pressed = false)
+                    }
                 } else {
                     // requestPointerCapture() cancels the old view gesture even though the
                     // physical button remains down. Preserve the cloud-side hold until the
@@ -4298,6 +4310,24 @@ class NativeStreamClient(
         }
     }
 
+    @Volatile private var gamepadEdgeGeneration: Int = 0
+    /**
+     * v0.41 BT/host sampling: repeat the current gamepad snapshot after
+     * 8ms and 20ms if no newer edge arrived. No latch: nothing is delayed
+     * or extended, a newer edge supersedes pending resends, so rapid
+     * double-clicks stay rapid -- each down/up state is just also
+     * re-sent so a 60Hz host sampler / lost partial packet cannot miss it.
+     */
+    private fun scheduleGamepadEdgeResend() {
+        val generation = ++gamepadEdgeGeneration
+        scope.launch {
+            delay(8L)
+            if (generation == gamepadEdgeGeneration) sendCurrentGamepadState()
+            delay(12L)
+            if (generation == gamepadEdgeGeneration) sendCurrentGamepadState()
+        }
+    }
+
     private fun dispatchGamepadKey(event: KeyEvent, keyCode: Int): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
         // v0.40 diag counters only; input logic is upstream original.
@@ -4322,14 +4352,15 @@ class NativeStreamClient(
             if (handleControllerMouseButton(mask, pressed)) {
                 return true
             }
-            physicalButtons = if (pressed) physicalButtons or mask else physicalButtons and mask.inv()
-            val steamOverlayChordActivated = physicalSteamOverlayChord.update(physicalButtons)
-            val sent = sendCurrentGamepadState(controllerId = activeControllerId)
+            // v0.41 user idea: physical pad (DS4 BT) buttons go through the
+            // virtual touch-button path (touch double-click works, BT pad
+            // did not), overlay stays hidden. Analog sticks/triggers keep
+            // flowing via the physical motion path and merge in the packet.
+            NativeStreamInputRouter.padPathDiag = "touch"
+            setVirtualButtonFromSource(mask, "physical-pad-$mask", pressed)
+            scheduleGamepadEdgeResend()
             updateGuideAutoRelease(mask, pressed, activeControllerId)
-            if (steamOverlayChordActivated) {
-                schedulePhysicalSteamOverlayChordRelease(activeControllerId)
-            }
-            return sent
+            return true
         }
         when (keyCode) {
             KeyEvent.KEYCODE_BUTTON_L2 -> {
@@ -4349,11 +4380,10 @@ class NativeStreamClient(
                 if (mouseSent) {
                     return true
                 }
-                return if (!hasAnalogTrigger) {
-                    sendCurrentGamepadState(controllerId = activeControllerId)
-                } else {
-                    true
-                }
+                NativeStreamInputRouter.padPathDiag = "touch"
+                setVirtualTriggerFromSource(left = true, sourceId = "physical-pad-lt", pressed = pressed)
+                scheduleGamepadEdgeResend()
+                return true
             }
             KeyEvent.KEYCODE_BUTTON_R2 -> {
                 activeControllerId = controllerIdFor(event)
@@ -4372,11 +4402,10 @@ class NativeStreamClient(
                 if (mouseSent) {
                     return true
                 }
-                return if (!hasAnalogTrigger) {
-                    sendCurrentGamepadState(controllerId = activeControllerId)
-                } else {
-                    true
-                }
+                NativeStreamInputRouter.padPathDiag = "touch"
+                setVirtualTriggerFromSource(left = false, sourceId = "physical-pad-rt", pressed = pressed)
+                scheduleGamepadEdgeResend()
+                return true
             }
         }
         return false

@@ -565,6 +565,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onPointerCaptureChanged(hasCapture: Boolean) {
         super.onPointerCaptureChanged(hasCapture)
+        // v0.41 ESC fix only when kbmfix=on (keyboard/mouse mode).
+        if (!hasCapture && NativeStreamInputRouter.kbmFixEnabled && streamSystemUiActive &&
+            externalMousePointerCaptureEnabled && hasWindowFocus()
+        ) {
+            if (NativeStreamInputRouter.dispatchEscapeFromPointerCapture()) {
+                nextExternalMousePointerCaptureRequestMs = 0L
+                window?.decorView?.postDelayed({ requestExternalMousePointerCaptureIfNeeded() }, 120L)
+            }
+        }
         if (hasCapture && (!streamSystemUiActive || !externalMousePointerCaptureEnabled || !hasWindowFocus())) {
             cancelExternalMousePointerCapture()
         }

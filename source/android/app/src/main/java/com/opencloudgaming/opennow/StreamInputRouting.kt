@@ -1,6 +1,7 @@
 package com.opencloudgaming.opennow
 
 import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.os.Handler
@@ -266,6 +267,46 @@ object NativeStreamInputRouter {
     fun lastPadAgeMs(): Long =
         if (lastPadAtMs == 0L) -1L
         else (android.os.SystemClock.uptimeMillis() - lastPadAtMs).coerceAtLeast(0L)
+
+    // v0.41: kb/mouse fixes (hold-ADS bitmask + ESC) ONLY in keyboard/mouse
+    // input mode with a physical kb/mouse connected. Touch/controller = off,
+    // pure upstream. Set dynamically from OpenNowStreamSurface.
+    @Volatile var kbmFixEnabled: Boolean = false
+        private set
+    @Volatile var padPathDiag: String = "touch"
+    @Volatile var inputModeDiag: String = "touch"
+        private set
+    @Volatile var lastKeyDiag: String = "none"
+        private set
+    @Volatile var escapeSentCount: Int = 0
+        private set
+    @Volatile private var lastEscapeSentMs: Long = 0L
+    @Volatile private var suppressNextEscapeUp: Boolean = false
+    fun setKbmFix(enabled: Boolean, modeDiag: String) {
+        kbmFixEnabled = enabled
+        inputModeDiag = modeDiag
+    }
+    private fun claimEscapeDown(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastEscapeSentMs < 300L) { suppressNextEscapeUp = true; return false }
+        lastEscapeSentMs = now; escapeSentCount++; suppressNextEscapeUp = false; return true
+    }
+    private fun claimEscapeUp(): Boolean {
+        if (suppressNextEscapeUp) { suppressNextEscapeUp = false; return false }
+        return true
+    }
+    fun dispatchEscapeFromPointerCapture(): Boolean {
+        if (!kbmFixEnabled || streamUiActive) return false
+        val current = client ?: return false
+        if (!claimEscapeDown()) { suppressNextEscapeUp = false; return true }
+        val now = android.os.SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            current.dispatchKey(KeyEvent(now, now, action, KeyEvent.KEYCODE_ESCAPE, 0, 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
+        }
+        lastKeyDiag = "ESC:capture"
+        return true
+    }
 
     fun setBackAsEscape(enabled: Boolean) {
         backAsEscape = enabled
@@ -801,13 +842,15 @@ object NativeStreamInputRouter {
             return true
         }
         val streamExitShortcut = event.isStreamExitShortcutKey(externalMouseInputDevice)
-        val backKeyDevice = if (backAsEscape && event.keyCode == KeyEvent.KEYCODE_BACK) {
+        val hardwareKeyboardBack = kbmFixEnabled && event.keyCode == KeyEvent.KEYCODE_BACK &&
+            event.isHardwareKeyboardSource() && !controllerInputDevice && !externalMouseInputDevice
+        val backKeyDevice = if ((backAsEscape || hardwareKeyboardBack) && event.keyCode == KeyEvent.KEYCODE_BACK) {
             event.device?.takeUnless { it.isVirtual }
         } else {
             null
         }
         val sendBackAsEscape = shouldSendBackAsEscape(
-            enabled = backAsEscape,
+            enabled = backAsEscape || hardwareKeyboardBack,
             streamUiActive = streamUiActive,
             clientAttached = client != null,
             keyCode = event.keyCode,
@@ -844,6 +887,12 @@ object NativeStreamInputRouter {
         if (sendBackAsEscape &&
             (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)
         ) {
+            if (kbmFixEnabled) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    if (event.repeatCount == 0 && !claimEscapeDown()) return true
+                    lastKeyDiag = "BACK>ESC:game"
+                } else if (!claimEscapeUp()) return true
+            }
             // Preserve the physical DOWN/UP pair and modifiers, but discard the Back scan code.
             // Consume even during reconnect so Android cannot turn it into local navigation.
             client?.dispatchKey(KeyEvent(
@@ -869,6 +918,12 @@ object NativeStreamInputRouter {
             // Keep Escape owned by the game while a stream is attached. If input is briefly
             // unavailable during reconnect, letting the event fall through invokes Android's
             // Back/Home handling on some devices.
+            if (kbmFixEnabled) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    if (event.repeatCount == 0 && !claimEscapeDown()) return true
+                    lastKeyDiag = "ESC:game"
+                } else if (!claimEscapeUp()) return true
+            }
             current.dispatchKey(event)
             return true
         }

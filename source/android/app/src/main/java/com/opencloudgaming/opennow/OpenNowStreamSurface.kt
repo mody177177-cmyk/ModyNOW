@@ -185,6 +185,22 @@ internal fun StreamScreen(
     )
     var streamInputMode by remember(session?.sessionId, launchInputMode) { mutableStateOf(launchInputMode) }
     val nativeTouchProvisionedForSession = launchInputMode == StreamInputMode.NativeTouch
+    // v0.41: hold-ADS + ESC fixes only with physical keyboard/mouse in
+    // KeyboardMouse mode. Touch or controller only = fixes off, upstream.
+    val kbmFixOn = physicalKeyboardMouseConnected && streamInputMode == StreamInputMode.KeyboardMouse
+    val inputModeDiag = when {
+        kbmFixOn -> "kbm"
+        physicalControllerConnected && !physicalKeyboardMouseConnected -> "controller"
+        streamInputMode == StreamInputMode.NativeTouch -> "touch"
+        physicalKeyboardMouseConnected -> "kbm"
+        else -> "touch"
+    }
+    LaunchedEffect(kbmFixOn, inputModeDiag) {
+        NativeStreamInputRouter.setKbmFix(kbmFixOn, inputModeDiag)
+    }
+    DisposableEffect(Unit) {
+        onDispose { NativeStreamInputRouter.setKbmFix(false, "touch") }
+    }
     val keyboardModeEnabled = keyboardOverlayEnabledForStream(
         state.settings.androidTouch.keyboardModeEnabled,
         streamInputMode,

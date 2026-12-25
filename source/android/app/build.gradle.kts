@@ -66,8 +66,8 @@ android {
         // target changes are audited; LAN access is permission-gated at its feature boundary.
         //noinspection EditedTargetSdkVersion
         targetSdk = 37
-        versionCode = 275
-        versionName = "0.40.0-modynow"
+        versionCode = 276
+        versionName = "0.41.0-modynow"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("boolean", "APK_UPDATES_SUPPORTED", "false") // ModyNOW: no upstream self-update
