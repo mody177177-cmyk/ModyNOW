@@ -575,6 +575,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " esc=" + NativeStreamInputRouter.escapeSentCount +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
             " wd=" + NativeStreamInputRouter.watchdogCount +
+            " padev=" + NativeStreamInputRouter.padEventsReceived + "/" + NativeStreamInputRouter.padEdgesSent +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
         fgStats.text = fgLabel + "  source " +

@@ -594,7 +594,6 @@ internal fun StreamScreen(
             NativeStreamInputRouter.setStreamUiActive(false)
             NativeStreamInputRouter.setTouchControllerVisible(latestTouchControlsVisible)
             activity?.window?.decorView?.let { decor ->
-                decor.clearFocus()
                 if (!decor.hasFocus()) decor.requestFocus()
             }
             NativeStreamInputRouter.watchdogCount++

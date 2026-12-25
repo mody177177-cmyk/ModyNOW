@@ -266,6 +266,8 @@ object NativeStreamInputRouter {
      *  system settings), not at streamUi/focus state. */
     @Volatile
     var watchdogCount: Int = 0
+    var padEventsReceived: Int = 0
+    var padEdgesSent: Int = 0
     @Volatile
     private var lastEscapeSentMs: Long = 0L
     /** Set when an ESC DOWN was deduped so its UP is swallowed too. */
