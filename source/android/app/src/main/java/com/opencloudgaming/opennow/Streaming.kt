@@ -525,15 +525,6 @@ class NativeStreamClient(
         GamepadStateBurstLimiter(GAMEPAD_STATE_MIN_SEND_INTERVAL_MS)
     }
     private val gamepadStateBurstFlushJobs = arrayOfNulls<Job>(GAMEPAD_MAX_CONTROLLERS)
-    // v0.36 rapid-press latch: gamepad packets are state snapshots, so a
-    // down+up inside one host tick (~16ms) is invisible to the game and
-    // rapid clicks did nothing. Edges are serialized with a minimum
-    // pressed time and minimum gap; normal presses stay immediate.
-    private data class GamepadEdge(val slot: Int, val pressed: Boolean, val apply: () -> Unit)
-    private val gamepadEdgeQueue = ArrayDeque<GamepadEdge>()
-    private var gamepadEdgeJob: Job? = null
-    private var lastGamepadEdgeAtMs = 0L
-    private var lastGamepadEdgePressed = false
     private val externalMouseMotionAccumulator = MouseMotionAccumulator(minimumSendIntervalMs = 0L)
     private val externalMouseAbsolutePosition = ExternalMouseAbsolutePosition()
     private val gyroscopeMouseMotionAccumulator = MouseMotionAccumulator()
@@ -4317,6 +4308,7 @@ class NativeStreamClient(
 
     private fun dispatchGamepadKey(event: KeyEvent, keyCode: Int): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
+        NativeStreamInputRouter.padEventsReceived++
         val pressed = event.action == KeyEvent.ACTION_DOWN
         val mask = GamepadButtonMapping.maskForKeyCode(keyCode, controllerActivation = true)
             ?.let(physicalInputSettings::buttonMask)
@@ -4333,16 +4325,15 @@ class NativeStreamClient(
             if (handleControllerMouseButton(mask, pressed)) {
                 return true
             }
-            if (pressed && event.repeatCount > 0) return true // held repeat: state already sent
-            val slot = activeControllerId
-            return enqueueGamepadEdge(slot, pressed) {
-                val state = physicalGamepadStates[slot]
-                state.buttons = if (pressed) state.buttons or mask else state.buttons and mask.inv()
-                val chord = state.steamOverlayChord.update(state.buttons)
-                sendCurrentGamepadState(controllerId = slot)
-                updateGuideAutoRelease(mask, pressed, slot)
-                if (chord) schedulePhysicalSteamOverlayChordRelease(slot)
+            physicalButtons = if (pressed) physicalButtons or mask else physicalButtons and mask.inv()
+            val steamOverlayChordActivated = physicalSteamOverlayChord.update(physicalButtons)
+            val sent = sendCurrentGamepadState(controllerId = activeControllerId)
+            NativeStreamInputRouter.padEdgesSent++
+            updateGuideAutoRelease(mask, pressed, activeControllerId)
+            if (steamOverlayChordActivated) {
+                schedulePhysicalSteamOverlayChordRelease(activeControllerId)
             }
+            return sent
         }
         when (keyCode) {
             KeyEvent.KEYCODE_BUTTON_L2 -> {
@@ -4363,8 +4354,9 @@ class NativeStreamClient(
                     return true
                 }
                 return if (!hasAnalogTrigger) {
-                    val slot = activeControllerId
-                    enqueueGamepadEdge(slot, pressed) { sendCurrentGamepadState(controllerId = slot) }
+                    val sent = sendCurrentGamepadState(controllerId = activeControllerId)
+                    NativeStreamInputRouter.padEdgesSent++
+                    sent
                 } else {
                     true
                 }
@@ -4387,47 +4379,15 @@ class NativeStreamClient(
                     return true
                 }
                 return if (!hasAnalogTrigger) {
-                    val slot = activeControllerId
-                    enqueueGamepadEdge(slot, pressed) { sendCurrentGamepadState(controllerId = slot) }
+                    val sent = sendCurrentGamepadState(controllerId = activeControllerId)
+                    NativeStreamInputRouter.padEdgesSent++
+                    sent
                 } else {
                     true
                 }
             }
         }
         return false
-    }
-
-    /** Applies a button edge now if timing allows, else queues it in order. */
-    private fun enqueueGamepadEdge(slot: Int, pressed: Boolean, apply: () -> Unit): Boolean {
-        NativeStreamInputRouter.padEventsReceived++
-        val now = SystemClock.elapsedRealtime()
-        val minGap = if (lastGamepadEdgePressed) GAMEPAD_MIN_PRESS_MS else GAMEPAD_MIN_GAP_MS
-        if (gamepadEdgeQueue.isEmpty() && gamepadEdgeJob?.isActive != true &&
-            now - lastGamepadEdgeAtMs >= minGap
-        ) {
-            lastGamepadEdgeAtMs = now
-            lastGamepadEdgePressed = pressed
-            apply()
-            NativeStreamInputRouter.padEdgesSent++
-            return true
-        }
-        gamepadEdgeQueue.addLast(GamepadEdge(slot, pressed, apply))
-        if (gamepadEdgeJob?.isActive != true) {
-            gamepadEdgeJob = scope.launch {
-                while (gamepadEdgeQueue.isNotEmpty()) {
-                    val gap = if (lastGamepadEdgePressed) GAMEPAD_MIN_PRESS_MS else GAMEPAD_MIN_GAP_MS
-                    val wait = lastGamepadEdgeAtMs + gap - SystemClock.elapsedRealtime()
-                    if (wait > 0) delay(wait)
-                    val edge = gamepadEdgeQueue.removeFirst()
-                    lastGamepadEdgeAtMs = SystemClock.elapsedRealtime()
-                    edge.apply()
-                    NativeStreamInputRouter.padEdgesSent++
-                    lastGamepadEdgePressed = edge.pressed
-                }
-                gamepadEdgeJob = null
-            }
-        }
-        return true
     }
 
     private fun sendControllerMouseMove(stickX: Float, stickY: Float): Boolean {
@@ -5475,8 +5435,6 @@ class NativeStreamClient(
         private const val MOUSE_MOVE_MIN_SEND_INTERVAL_MS = 8L
         private const val NATIVE_TOUCH_MOVE_MIN_SEND_INTERVAL_MS = 8L
         private const val GAMEPAD_STATE_MIN_SEND_INTERVAL_MS = 16L
-        private const val GAMEPAD_MIN_PRESS_MS = 40L
-        private const val GAMEPAD_MIN_GAP_MS = 25L
         private const val MAX_PENDING_INPUT_SENDS = 256
         // State inputs are superseded by newer packets, so they are dropped well before the queue
         // can grow into lag; one-shot critical events keep the generous reliable threshold.
