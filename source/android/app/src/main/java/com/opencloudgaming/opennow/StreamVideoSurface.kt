@@ -575,13 +575,24 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " esc=" + NativeStreamInputRouter.escapeSentCount +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
             " wd=" + NativeStreamInputRouter.watchdogCount +
-            " padev=" + NativeStreamInputRouter.padEventsReceived + "/" + NativeStreamInputRouter.padEdgesSent +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
+        // v0.38: pad counters on line 1 (they were at the end of the
+        // long diag line and got clipped off-screen), plus last pad
+        // edge + age and measured pad report rate for BT diagnosis.
+        val padLine = "  padev=" + NativeStreamInputRouter.padEventsReceived +
+            "/" + NativeStreamInputRouter.padEdgesSent +
+            " lastpad=" + NativeStreamInputRouter.lastPadDiag +
+            ":" + NativeStreamInputRouter.lastPadAgeMs() + "ms" +
+            " padrate=" + NativeStreamInputRouter.padRatePerSec + "/s" +
+            " cap=" + if (android.os.Build.VERSION.SDK_INT >= 26 && hasPointerCapture()) "on" else "off"
         fgStats.text = fgLabel + "  source " +
             sourceFps.toInt() + " fps  displayed " + displayedFps.toInt() +
-            " fps" + stretchLabel + pathLabel + inputLabel +
+            " fps" + stretchLabel + pathLabel + inputLabel + padLine +
             "\n" + diag
+        // Bounds are fixed in onLayout; without this the growing diag
+        // text is clipped at the height measured for earlier text.
+        fgStats.requestLayout()
         postDelayed({ if (acceptingFrames) updateFgStats() }, 500)
     }
 

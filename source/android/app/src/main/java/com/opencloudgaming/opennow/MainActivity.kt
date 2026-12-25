@@ -265,6 +265,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // v0.38: Android batches generic-motion (joystick/trigger/hat)
+        // events to the display vsync by default, which merges rapid
+        // Bluetooth pad reports into one snapshot per frame. Ask for
+        // unbuffered dispatch so every pad report is delivered as it
+        // arrives. Button KeyEvents are not batched, but analog
+        // triggers and hats ride the motion path.
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                window.decorView.requestUnbufferedDispatch(
+                    InputDevice.SOURCE_JOYSTICK or InputDevice.SOURCE_GAMEPAD,
+                )
+            }
+        }
         mascotActivity.updateResumed(true)
         if (startupDataReady) {
             viewModel.setAndroidPictureInPictureActive(isAndroidPictureInPictureActive())

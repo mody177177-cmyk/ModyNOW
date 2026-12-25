@@ -4157,6 +4157,7 @@ class NativeStreamClient(
     }
 
     private fun dispatchJoystick(event: MotionEvent): Boolean {
+        NativeStreamInputRouter.notePadEvent(null)
         val controllerId = controllerIdFor(event)
         activeControllerId = controllerId
         if (!physicalControllerActive) {
@@ -4310,6 +4311,14 @@ class NativeStreamClient(
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
         NativeStreamInputRouter.padEventsReceived++
         val pressed = event.action == KeyEvent.ACTION_DOWN
+        if (event.repeatCount == 0) {
+            NativeStreamInputRouter.notePadEvent(
+                KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_BUTTON_") +
+                    if (pressed) ":down" else ":up",
+            )
+        } else {
+            NativeStreamInputRouter.notePadEvent(null)
+        }
         val mask = GamepadButtonMapping.maskForKeyCode(keyCode, controllerActivation = true)
             ?.let(physicalInputSettings::buttonMask)
         if (mask != null) {
@@ -5434,7 +5443,12 @@ class NativeStreamClient(
         private const val INPUT_BACKPRESSURE_DIAGNOSTIC_INTERVAL_MS = 1_000L
         private const val MOUSE_MOVE_MIN_SEND_INTERVAL_MS = 8L
         private const val NATIVE_TOUCH_MOVE_MIN_SEND_INTERVAL_MS = 8L
-        private const val GAMEPAD_STATE_MIN_SEND_INTERVAL_MS = 16L
+        // v0.38: was 16ms (60Hz coalescing of stick/trigger/hat motion
+        // snapshots; button KeyEvent edges already bypass this limiter
+        // and send immediately). Bluetooth pads report well above
+        // 60Hz, so 16ms merged rapid analog-trigger/hat taps into one
+        // snapshot. 4ms = 250Hz ceiling, still bounded.
+        private const val GAMEPAD_STATE_MIN_SEND_INTERVAL_MS = 4L
         private const val MAX_PENDING_INPUT_SENDS = 256
         // State inputs are superseded by newer packets, so they are dropped well before the queue
         // can grow into lag; one-shot critical events keep the generous reliable threshold.

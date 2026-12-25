@@ -266,8 +266,37 @@ object NativeStreamInputRouter {
      *  system settings), not at streamUi/focus state. */
     @Volatile
     var watchdogCount: Int = 0
-    var padEventsReceived: Int = 0
-    var padEdgesSent: Int = 0
+    @Volatile var padEventsReceived: Int = 0
+    @Volatile var padEdgesSent: Int = 0
+    /** v0.38 rapid-click diag: last pad button edge + measured pad
+     *  event rate (key+motion). Bluetooth pads report at their HID
+     *  connection interval; if padrate stays low / lastpad does not
+     *  change on rapid clicks, edges never reach Android. If padev
+     *  rises per click, the loss is host-side sampling. */
+    @Volatile var lastPadDiag: String = "none"
+    @Volatile private var lastPadAtMs: Long = 0L
+    @Volatile var padRatePerSec: Int = 0
+        private set
+    private var padRateWindowStartMs: Long = 0L
+    private var padRateWindowCount: Int = 0
+
+    fun notePadEvent(label: String?) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (label != null) {
+            lastPadDiag = label
+            lastPadAtMs = now
+        }
+        if (now - padRateWindowStartMs >= 1000L) {
+            padRatePerSec = padRateWindowCount
+            padRateWindowStartMs = now
+            padRateWindowCount = 0
+        }
+        padRateWindowCount++
+    }
+
+    fun lastPadAgeMs(): Long =
+        if (lastPadAtMs == 0L) -1L
+        else (android.os.SystemClock.uptimeMillis() - lastPadAtMs).coerceAtLeast(0L)
     @Volatile
     private var lastEscapeSentMs: Long = 0L
     /** Set when an ESC DOWN was deduped so its UP is swallowed too. */

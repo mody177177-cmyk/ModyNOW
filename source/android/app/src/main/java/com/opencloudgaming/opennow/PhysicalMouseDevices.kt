@@ -28,7 +28,13 @@ private fun InputDevice.isConnectedPhysicalInputDevice(): Boolean =
     )
 
 internal fun isPhysicalMouseDevice(device: InputDevice?): Boolean =
-    device != null && device.isConnectedPhysicalInputDevice() && isMouseInputSource(device.sources)
+    device != null && device.isConnectedPhysicalInputDevice() && isMouseInputSource(device.sources) &&
+        // v0.38: composite Bluetooth pads (e.g. DualSense touchpad)
+        // advertise SOURCE_MOUSE. Counting the pad itself as a mouse
+        // made the app request pointer capture + decor focus churn
+        // with only a controller connected. A known controller is
+        // never the external mouse (same precedence as keyboards).
+        !AndroidControllerInput.isControllerDevice(device.sources, device.name)
 
 internal fun isKeyboardInputSource(sources: Int, keyboardType: Int, deviceName: String?): Boolean =
     (sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD &&
