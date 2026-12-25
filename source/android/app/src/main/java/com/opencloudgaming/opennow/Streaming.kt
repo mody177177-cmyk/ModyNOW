@@ -4309,18 +4309,33 @@ class NativeStreamClient(
 
     private fun dispatchGamepadKey(event: KeyEvent, keyCode: Int): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
-        NativeStreamInputRouter.padEventsReceived++
-        val pressed = event.action == KeyEvent.ACTION_DOWN
-        if (event.repeatCount == 0) {
-            NativeStreamInputRouter.notePadEvent(
-                KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_BUTTON_") +
-                    if (pressed) ":down" else ":up",
-            )
-        } else {
+        // v0.39: padev proof 93 received / 64 sent. The gap was here:
+        // received counted every call, but analog L2/R2 edges returned
+        // without sending (motion axis was trusted to carry them, and
+        // a rapid tap can coalesce away in motion snapshots), mouse-
+        // assist intercepts returned uncounted, and repeats/unmapped
+        // keys inflated received. Now: repeats are not physical edges
+        // (held state is already in the snapshot), unmapped keys are
+        // not counted, and every counted edge sends immediately --
+        // received must always equal sent.
+        if (event.repeatCount > 0) {
             NativeStreamInputRouter.notePadEvent(null)
+            return true
         }
         val mask = GamepadButtonMapping.maskForKeyCode(keyCode, controllerActivation = true)
             ?.let(physicalInputSettings::buttonMask)
+        if (mask == null &&
+            keyCode != KeyEvent.KEYCODE_BUTTON_L2 &&
+            keyCode != KeyEvent.KEYCODE_BUTTON_R2
+        ) {
+            return false
+        }
+        NativeStreamInputRouter.padEventsReceived++
+        val pressed = event.action == KeyEvent.ACTION_DOWN
+        NativeStreamInputRouter.notePadEvent(
+            KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_BUTTON_") +
+                if (pressed) ":down" else ":up",
+        )
         if (mask != null) {
             activeControllerId = controllerIdFor(event)
             if (!physicalControllerActive) {
@@ -4329,14 +4344,16 @@ class NativeStreamClient(
             physicalControllerConnected = true
             physicalControllerActive = true
             if (handleControllerMouseEmulationButton(mask, pressed)) {
+                NativeStreamInputRouter.padEdgesSent++
                 return true
             }
             if (handleControllerMouseButton(mask, pressed)) {
+                NativeStreamInputRouter.padEdgesSent++
                 return true
             }
             physicalButtons = if (pressed) physicalButtons or mask else physicalButtons and mask.inv()
             val steamOverlayChordActivated = physicalSteamOverlayChord.update(physicalButtons)
-            val sent = sendCurrentGamepadState(controllerId = activeControllerId)
+            val sent = sendCurrentGamepadState(controllerId = activeControllerId, reliableEdge = true)
             NativeStreamInputRouter.padEdgesSent++
             updateGuideAutoRelease(mask, pressed, activeControllerId)
             if (steamOverlayChordActivated) {
@@ -4353,22 +4370,19 @@ class NativeStreamClient(
                 physicalControllerConnected = true
                 physicalControllerActive = true
                 physicalLeftTriggerButtonPressed = pressed
-                val hasAnalogTrigger = event.device?.getMotionRange(MotionEvent.AXIS_LTRIGGER) != null ||
-                                       event.device?.getMotionRange(MotionEvent.AXIS_BRAKE) != null
-                if (!hasAnalogTrigger) {
-                    lastLeftTrigger = if (pressed) 255 else 0
-                }
-                val mouseSent = handleControllerMouseTrigger(left = true, pressed = pressed)
-                if (mouseSent) {
+                // v0.39: send the digital edge immediately even with an
+                // analog axis. Trusting the next motion snapshot lost
+                // rapid taps (down+up coalesced into one snapshot).
+                // The following motion event corrects 255/0 to the
+                // true analog value within milliseconds.
+                lastLeftTrigger = when { !pressed -> 0; lastLeftTrigger == 0 -> 255; else -> lastLeftTrigger }
+                if (handleControllerMouseTrigger(left = true, pressed = pressed)) {
+                    NativeStreamInputRouter.padEdgesSent++
                     return true
                 }
-                return if (!hasAnalogTrigger) {
-                    val sent = sendCurrentGamepadState(controllerId = activeControllerId)
-                    NativeStreamInputRouter.padEdgesSent++
-                    sent
-                } else {
-                    true
-                }
+                val sent = sendCurrentGamepadState(controllerId = activeControllerId, reliableEdge = true)
+                NativeStreamInputRouter.padEdgesSent++
+                return sent
             }
             KeyEvent.KEYCODE_BUTTON_R2 -> {
                 activeControllerId = controllerIdFor(event)
@@ -4378,22 +4392,14 @@ class NativeStreamClient(
                 physicalControllerConnected = true
                 physicalControllerActive = true
                 physicalRightTriggerButtonPressed = pressed
-                val hasAnalogTrigger = event.device?.getMotionRange(MotionEvent.AXIS_RTRIGGER) != null ||
-                                       event.device?.getMotionRange(MotionEvent.AXIS_GAS) != null
-                if (!hasAnalogTrigger) {
-                    lastRightTrigger = if (pressed) 255 else 0
-                }
-                val mouseSent = handleControllerMouseTrigger(left = false, pressed = pressed)
-                if (mouseSent) {
+                lastRightTrigger = when { !pressed -> 0; lastRightTrigger == 0 -> 255; else -> lastRightTrigger }
+                if (handleControllerMouseTrigger(left = false, pressed = pressed)) {
+                    NativeStreamInputRouter.padEdgesSent++
                     return true
                 }
-                return if (!hasAnalogTrigger) {
-                    val sent = sendCurrentGamepadState(controllerId = activeControllerId)
-                    NativeStreamInputRouter.padEdgesSent++
-                    sent
-                } else {
-                    true
-                }
+                val sent = sendCurrentGamepadState(controllerId = activeControllerId, reliableEdge = true)
+                NativeStreamInputRouter.padEdgesSent++
+                return sent
             }
         }
         return false
@@ -4498,7 +4504,10 @@ class NativeStreamClient(
         }
     }
 
-    private fun sendCurrentGamepadState(controllerId: Int = if (settings.multiControllerEnabled) 0 else activeControllerId): Boolean {
+    private fun sendCurrentGamepadState(
+        controllerId: Int = if (settings.multiControllerEnabled) 0 else activeControllerId,
+        reliableEdge: Boolean = false,
+    ): Boolean {
         val partiallyReliable = canSendGamepadPartiallyReliable(controllerId)
         val physical = physicalGamepadStates[controllerId]
         val includeVirtual = !settings.multiControllerEnabled || controllerId == 0
@@ -4533,7 +4542,7 @@ class NativeStreamClient(
             bitmap = bitmap,
             partiallyReliable = partiallyReliable,
         )
-        val sent = sendInput(
+        var sent = sendInput(
             packet,
             partiallyReliable = partiallyReliable,
             // A partially reliable wrapper is channel-specific. If that channel closes, the next
@@ -4541,6 +4550,33 @@ class NativeStreamClient(
             fallbackToReliable = !partiallyReliable,
             resultDiagnosticKey = "controller.send.$controllerId",
         )
+        if (reliableEdge && partiallyReliable) {
+            // v0.39 double-click X: gamepad state went only over the
+            // partially-reliable channel. A lost UP packet left the
+            // host believing X was still held, so the second X down
+            // was the same state -- no edge -- until keepalive or
+            // another button resent the released state. Button edges
+            // now also send a reliable copy (same as mouse buttons
+            // already did); analog motion stays partially reliable.
+            val reliablePacket = inputEncoder.encodeGamepadState(
+                controllerId = controllerId,
+                buttons = buttons,
+                leftTrigger = leftTrigger,
+                rightTrigger = rightTrigger,
+                leftStickX = leftStickX,
+                leftStickY = leftStickY,
+                rightStickX = rightStickX,
+                rightStickY = rightStickY,
+                bitmap = bitmap,
+                partiallyReliable = false,
+            )
+            sent = sendInput(
+                reliablePacket,
+                partiallyReliable = false,
+                fallbackToReliable = true,
+                resultDiagnosticKey = "controller.send.$controllerId",
+            ) || sent
+        }
         NativeInputDiagnostics.retainThrottled(
             key = "controller.packet.$controllerId",
             minimumIntervalMs = GAMEPAD_PACKET_DIAGNOSTIC_INTERVAL_MS,
