@@ -571,10 +571,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " wait=" + String.format(java.util.Locale.US, "%.1f", frameGen.waitMs) + "ms" +
             " perf=" + if (frameGen.performanceMode) "on" else "off" +
             " hz=" + ModyNowPrefs.live.targetHz +
-            " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
-            " esc=" + NativeStreamInputRouter.escapeSentCount +
             " touch=" + if (NativeStreamInputRouter.isTouchControllerVisible()) "on" else "off" +
-            " wd=" + NativeStreamInputRouter.watchdogCount +
             " " + padDiag() +
             (frameGen.failureReason?.let { " err=" + it.take(60) } ?: "")
         // v0.38: pad counters on line 1 (they were at the end of the

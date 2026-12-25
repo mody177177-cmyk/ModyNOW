@@ -1,7 +1,6 @@
 package com.opencloudgaming.opennow
 
 import android.view.InputDevice
-import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.os.Handler
@@ -243,36 +242,9 @@ object NativeStreamInputRouter {
     @Volatile
     private var backAsEscape = false
 
-    /** Last keyboard key + route for the stats diag (lastkey=). */
-    @Volatile
-    var lastKeyDiag: String = "none"
-        private set
-
-    /**
-     * v0.32 ESC dedupe: one physical ESC can arrive twice -- Android
-     * exits pointer capture (capture path forwards ESC) AND the
-     * keyboard driver reports KEYCODE_BACK (BACK>ESC path) -- so the
-     * game got ESC twice and the pause menu opened then closed. Any
-     * ESC DOWN sent to the game claims a 300ms window; another ESC
-     * DOWN inside it (any path) is swallowed. escapeSentCount is the
-     * diag esc=N: one press must increment it by exactly 1.
-     */
-    @Volatile
-    var escapeSentCount: Int = 0
-        private set
-    /** v0.35 input watchdog re-assertions (diag wd=). Counting up
-     *  every ~2s in-stream proves the watchdog runs; input still dead
-     *  with wd counting + input:game points below the app (panel /
-     *  system settings), not at streamUi/focus state. */
-    @Volatile
-    var watchdogCount: Int = 0
+    // v0.40 diag counters only (padev/lastpad/padrate in stats overlay).
     @Volatile var padEventsReceived: Int = 0
     @Volatile var padEdgesSent: Int = 0
-    /** v0.38 rapid-click diag: last pad button edge + measured pad
-     *  event rate (key+motion). Bluetooth pads report at their HID
-     *  connection interval; if padrate stays low / lastpad does not
-     *  change on rapid clicks, edges never reach Android. If padev
-     *  rises per click, the loss is host-side sampling. */
     @Volatile var lastPadDiag: String = "none"
     @Volatile private var lastPadAtMs: Long = 0L
     @Volatile var padRatePerSec: Int = 0
@@ -282,10 +254,7 @@ object NativeStreamInputRouter {
 
     fun notePadEvent(label: String?) {
         val now = android.os.SystemClock.uptimeMillis()
-        if (label != null) {
-            lastPadDiag = label
-            lastPadAtMs = now
-        }
+        if (label != null) { lastPadDiag = label; lastPadAtMs = now }
         if (now - padRateWindowStartMs >= 1000L) {
             padRatePerSec = padRateWindowCount
             padRateWindowStartMs = now
@@ -297,57 +266,6 @@ object NativeStreamInputRouter {
     fun lastPadAgeMs(): Long =
         if (lastPadAtMs == 0L) -1L
         else (android.os.SystemClock.uptimeMillis() - lastPadAtMs).coerceAtLeast(0L)
-    @Volatile
-    private var lastEscapeSentMs: Long = 0L
-    /** Set when an ESC DOWN was deduped so its UP is swallowed too. */
-    @Volatile
-    private var suppressNextEscapeUp: Boolean = false
-
-    private fun claimEscapeDown(): Boolean {
-        val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastEscapeSentMs < 300L) {
-            suppressNextEscapeUp = true
-            return false
-        }
-        lastEscapeSentMs = now
-        escapeSentCount++
-        suppressNextEscapeUp = false
-        return true
-    }
-
-    private fun claimEscapeUp(): Boolean {
-        if (suppressNextEscapeUp) {
-            suppressNextEscapeUp = false
-            return false
-        }
-        return true
-    }
-
-    /**
-     * Android reserves ESC to exit mouse pointer capture: with capture
-     * active (shooter mouse-look) the key never reaches dispatchKeyEvent,
-     * capture just ends (v0.30: ESC dead in game). MainActivity calls this
-     * when capture is lost while streaming so the game still gets ESC.
-     */
-    fun dispatchEscapeFromPointerCapture(): Boolean {
-        if (streamUiActive) return false
-        val current = client ?: return false
-        // v0.32 dedupe: BACK>ESC may have just sent this same press.
-        // Return true so capture is still re-requested either way.
-        if (!claimEscapeDown()) {
-            suppressNextEscapeUp = false
-            return true
-        }
-        val now = android.os.SystemClock.uptimeMillis()
-        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-            current.dispatchKey(KeyEvent(
-                now, now, action, KeyEvent.KEYCODE_ESCAPE, 0, 0,
-                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD,
-            ))
-        }
-        lastKeyDiag = "ESC:capture"
-        return true
-    }
 
     fun setBackAsEscape(enabled: Boolean) {
         backAsEscape = enabled
@@ -883,22 +801,13 @@ object NativeStreamInputRouter {
             return true
         }
         val streamExitShortcut = event.isStreamExitShortcutKey(externalMouseInputDevice)
-        // v0.31: many hardware keyboards/OEM drivers report the physical
-        // ESC key as KEYCODE_BACK. With a stream attached and no app UI
-        // open, that must reach the game as ESC, not exit the stream --
-        // regardless of the backAsEscape setting (which stays for
-        // non-keyboard Back sources).
-        val hardwareKeyboardBack = event.keyCode == KeyEvent.KEYCODE_BACK &&
-            event.isHardwareKeyboardSource() && !controllerInputDevice &&
-            !externalMouseInputDevice
-        val backKeyDevice = if ((backAsEscape || hardwareKeyboardBack) &&
-            event.keyCode == KeyEvent.KEYCODE_BACK) {
+        val backKeyDevice = if (backAsEscape && event.keyCode == KeyEvent.KEYCODE_BACK) {
             event.device?.takeUnless { it.isVirtual }
         } else {
             null
         }
         val sendBackAsEscape = shouldSendBackAsEscape(
-            enabled = backAsEscape || hardwareKeyboardBack,
+            enabled = backAsEscape,
             streamUiActive = streamUiActive,
             clientAttached = client != null,
             keyCode = event.keyCode,
@@ -937,14 +846,6 @@ object NativeStreamInputRouter {
         ) {
             // Preserve the physical DOWN/UP pair and modifiers, but discard the Back scan code.
             // Consume even during reconnect so Android cannot turn it into local navigation.
-            // v0.32 dedupe: pointer-capture path may have sent this
-            // same ESC press already; swallow the duplicate pair.
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (event.repeatCount == 0 && !claimEscapeDown()) return true
-                lastKeyDiag = "BACK>ESC:game"
-            } else if (!claimEscapeUp()) {
-                return true
-            }
             client?.dispatchKey(KeyEvent(
                 event.downTime, event.eventTime, event.action, KeyEvent.KEYCODE_ESCAPE,
                 event.repeatCount, event.metaState, event.deviceId, 0, event.flags,
@@ -960,12 +861,7 @@ object NativeStreamInputRouter {
         if (event.action == KeyEvent.ACTION_UP && streamExitShortcut) {
             return systemBackHandler != null
         }
-        if (streamUiActive) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                lastKeyDiag = "k" + event.keyCode + ":ui"
-            }
-            return false
-        }
+        if (streamUiActive) return false
         val current = client ?: return false
         if (event.keyCode == KeyEvent.KEYCODE_ESCAPE &&
             (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)
@@ -973,18 +869,8 @@ object NativeStreamInputRouter {
             // Keep Escape owned by the game while a stream is attached. If input is briefly
             // unavailable during reconnect, letting the event fall through invokes Android's
             // Back/Home handling on some devices.
-            // v0.32 dedupe vs the pointer-capture ESC for the same press.
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                if (event.repeatCount == 0 && !claimEscapeDown()) return true
-                lastKeyDiag = "ESC:game"
-            } else if (!claimEscapeUp()) {
-                return true
-            }
             current.dispatchKey(event)
             return true
-        }
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            lastKeyDiag = "k" + event.keyCode + ":game"
         }
         if (event.shouldConsumeAsStreamKeyboard()) {
             return current.dispatchKey(event)

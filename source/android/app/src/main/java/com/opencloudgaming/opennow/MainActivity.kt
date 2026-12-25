@@ -265,19 +265,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // v0.38: Android batches generic-motion (joystick/trigger/hat)
-        // events to the display vsync by default, which merges rapid
-        // Bluetooth pad reports into one snapshot per frame. Ask for
-        // unbuffered dispatch so every pad report is delivered as it
-        // arrives. Button KeyEvents are not batched, but analog
-        // triggers and hats ride the motion path.
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                window.decorView.requestUnbufferedDispatch(
-                    InputDevice.SOURCE_JOYSTICK or InputDevice.SOURCE_GAMEPAD,
-                )
-            }
-        }
         mascotActivity.updateResumed(true)
         if (startupDataReady) {
             viewModel.setAndroidPictureInPictureActive(isAndroidPictureInPictureActive())
@@ -578,21 +565,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onPointerCaptureChanged(hasCapture: Boolean) {
         super.onPointerCaptureChanged(hasCapture)
-        // v0.31 ESC fix: Android exits pointer capture on ESC and swallows
-        // the key. Capture lost while streaming, still enabled and window
-        // focused = ESC press: forward ESC to the game and re-capture so
-        // mouse-look continues. Intentional releases disable capture
-        // first, focus loss clears window focus -- neither sends ESC.
-        if (!hasCapture && streamSystemUiActive && externalMousePointerCaptureEnabled &&
-            hasWindowFocus()
-        ) {
-            if (NativeStreamInputRouter.dispatchEscapeFromPointerCapture()) {
-                nextExternalMousePointerCaptureRequestMs = 0L
-                window?.decorView?.postDelayed({
-                    requestExternalMousePointerCaptureIfNeeded()
-                }, 120L)
-            }
-        }
         if (hasCapture && (!streamSystemUiActive || !externalMousePointerCaptureEnabled || !hasWindowFocus())) {
             cancelExternalMousePointerCapture()
         }
