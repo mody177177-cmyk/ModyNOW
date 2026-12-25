@@ -264,6 +264,15 @@ object NativeStreamInputRouter {
         padRateWindowCount++
     }
 
+    // v0.42: event age at dispatch (uptime - eventTime) separates tablet
+    // input delivery lag from app send lag. evage=last/max ms.
+    @Volatile var padEventAgeLastMs: Long = -1L
+    @Volatile var padEventAgeMaxMs: Long = 0L
+    fun notePadEventAge(eventTimeMs: Long) {
+        val age = (android.os.SystemClock.uptimeMillis() - eventTimeMs).coerceAtLeast(0L)
+        padEventAgeLastMs = age
+        if (age > padEventAgeMaxMs) padEventAgeMaxMs = age
+    }
     fun lastPadAgeMs(): Long =
         if (lastPadAtMs == 0L) -1L
         else (android.os.SystemClock.uptimeMillis() - lastPadAtMs).coerceAtLeast(0L)

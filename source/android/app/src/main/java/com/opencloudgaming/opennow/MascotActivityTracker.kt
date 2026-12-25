@@ -46,7 +46,9 @@ internal class MascotActivityTracker {
 
     fun recordInput() {
         lastInputMillis = SystemClock.uptimeMillis()
-        visible = false
+        // v0.42: writing Compose state on every input event recomposed on
+        // the main thread during stream input (tablet controller lag).
+        if (visible) visible = false
     }
 
     fun reset() {

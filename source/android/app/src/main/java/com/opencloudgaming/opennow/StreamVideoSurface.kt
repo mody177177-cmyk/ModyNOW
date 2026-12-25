@@ -587,7 +587,9 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
             " kbmfix=" + if (NativeStreamInputRouter.kbmFixEnabled) "on" else "off" +
             " lastkey=" + NativeStreamInputRouter.lastKeyDiag +
             " esc=" + NativeStreamInputRouter.escapeSentCount +
-            " padpath=" + NativeStreamInputRouter.padPathDiag
+            " padpath=" + NativeStreamInputRouter.padPathDiag +
+            " evage=" + NativeStreamInputRouter.padEventAgeLastMs +
+            "/" + NativeStreamInputRouter.padEventAgeMaxMs + "ms"
         fgStats.text = fgLabel + "  source " +
             sourceFps.toInt() + " fps  displayed " + displayedFps.toInt() +
             " fps" + stretchLabel + pathLabel + inputLabel + padLine +
@@ -595,7 +597,7 @@ class StreamVideoSurface(context: Context, private val hdr: Boolean, preferDirec
         // Bounds are fixed in onLayout; without this the growing diag
         // text is clipped at the height measured for earlier text.
         fgStats.requestLayout()
-        postDelayed({ if (acceptingFrames) updateFgStats() }, 500)
+        postDelayed({ if (acceptingFrames) updateFgStats() }, 1000)
     }
 
     /** Called on Main before the native worker tears down the renderer. */

@@ -4160,6 +4160,7 @@ class NativeStreamClient(
     }
 
     private fun dispatchJoystick(event: MotionEvent): Boolean {
+        NativeStreamInputRouter.notePadEventAge(event.eventTime)
         NativeStreamInputRouter.notePadEvent(null)
         val controllerId = controllerIdFor(event)
         activeControllerId = controllerId
@@ -4331,6 +4332,7 @@ class NativeStreamClient(
     private fun dispatchGamepadKey(event: KeyEvent, keyCode: Int): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
         // v0.40 diag counters only; input logic is upstream original.
+        NativeStreamInputRouter.notePadEventAge(event.eventTime)
         NativeStreamInputRouter.padEventsReceived++
         NativeStreamInputRouter.notePadEvent(
             KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_BUTTON_") +
