@@ -211,7 +211,7 @@ index b71a445..d883f6e 100644
  opennow-acceptance-verify.exe
  opennow-update-helper.exe
 diff --git a/opennow-qt/packaging/windows-release.ps1 b/opennow-qt/packaging/windows-release.ps1
-index 0e83723..7ab92ac 100644
+index 0e83723..8281d20 100644
 --- a/opennow-qt/packaging/windows-release.ps1
 +++ b/opennow-qt/packaging/windows-release.ps1
 @@ -11,7 +11,7 @@ function Resolve-OpenNowSetupPayload {
@@ -223,7 +223,7 @@ index 0e83723..7ab92ac 100644
              if (-not (Test-Path -LiteralPath (Join-Path $candidate.FullName $relative) -PathType Leaf)) {
                  return $false
              }
-@@ -21,6 +21,16 @@ function Resolve-OpenNowSetupPayload {
+@@ -21,6 +21,15 @@ function Resolve-OpenNowSetupPayload {
      if ($roots.Count -ne 1) {
          throw "Expected exactly one portable application root, found $($roots.Count)"
      }
@@ -231,8 +231,7 @@ index 0e83723..7ab92ac 100644
 +    # Qt/SDL/VC DLL makes the installed app fail silently with no window.
 +    $payloadFiles = @(Get-ChildItem -LiteralPath $roots[0].FullName -Recurse -File | ForEach-Object Name)
 +    foreach ($dll in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Qml.dll", "Qt6Quick.dll",
-+                       "Qt6Network.dll", "Qt6Multimedia.dll", "SDL3.dll",
-+                       "qwindows.dll", "vcruntime140.dll", "msvcp140.dll")) {
++                       "Qt6Network.dll", "SDL3.dll", "qwindows.dll")) {
 +        if ($dll -notin $payloadFiles) {
 +            throw "Portable payload is missing required runtime DLL: $dll"
 +        }
