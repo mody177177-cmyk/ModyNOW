@@ -3268,3 +3268,95 @@ index c21dab6..4dc3793 100644
  if ($LASTEXITCODE -ne 0 -or -not (Test-Path O:\opennow-qt\CMakeLists.txt)) {
      throw "Could not map the checkout to the stable Windows CI workspace O:."
  }
+diff --git a/opennow-qt/cmake/NativeRuntime.cmake b/opennow-qt/cmake/NativeRuntime.cmake
+index 9a0b1ef..ce11de1 100644
+--- a/opennow-qt/cmake/NativeRuntime.cmake
++++ b/opennow-qt/cmake/NativeRuntime.cmake
+@@ -1,3 +1,33 @@
++# ModyNOW PC CI: cargo must use the MSVC linker (Git's GNU link.exe can
++# shadow it in PATH) and bindgen needs a real libclang.dll directory.
++set(OPENNOW_CARGO_ENV)
++if(WIN32)
++    if(DEFINED ENV{VCToolsInstallDir})
++        file(TO_CMAKE_PATH "$ENV{VCToolsInstallDir}" _modynow_vc_tools)
++        if(EXISTS "${_modynow_vc_tools}/bin/Hostx64/x64/link.exe")
++            list(APPEND OPENNOW_CARGO_ENV
++                "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=${_modynow_vc_tools}/bin/Hostx64/x64/link.exe")
++        endif()
++    endif()
++    set(_modynow_libclang "")
++    foreach(_modynow_candidate
++            "$ENV{LIBCLANG_PATH}"
++            "$ENV{ProgramFiles}/LLVM/bin"
++            "C:/ProgramData/chocolatey/lib/llvm/tools/LLVM/bin"
++            "${_modynow_vc_tools}/../../Llvm/x64/bin")
++        if(_modynow_candidate AND EXISTS "${_modynow_candidate}/libclang.dll")
++            set(_modynow_libclang "${_modynow_candidate}")
++            break()
++        endif()
++    endforeach()
++    if(_modynow_libclang)
++        list(APPEND OPENNOW_CARGO_ENV "LIBCLANG_PATH=${_modynow_libclang}")
++        message(STATUS "ModyNOW PC: libclang at ${_modynow_libclang}")
++    else()
++        message(WARNING "::warning::ModyNOW PC: libclang.dll not found in LIBCLANG_PATH/LLVM/chocolatey/VS candidates")
++    endif()
++    message(STATUS "ModyNOW PC: cargo env ${OPENNOW_CARGO_ENV}")
++endif()
+ set(OPENNOW_CORE_TARGET_DIR "${CMAKE_BINARY_DIR}/rust-target")
+ set(OPENNOW_CORE_PROFILE "$<IF:$<CONFIG:Release>,release,debug>")
+ set(OPENNOW_CORE_SUFFIX "$<IF:$<PLATFORM_ID:Windows>,.exe,>")
+@@ -20,7 +50,7 @@ if(OPENNOW_RUST_TARGET)
+         "${OPENNOW_CORE_TARGET_DIR}/${OPENNOW_RUST_TARGET}")
+ endif()
+ add_custom_target(opennow-core ALL
+-    COMMAND "${CMAKE_COMMAND}" -E env
++    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_CARGO_ENV}
+             "OPENNOW_UPDATE_ED25519_PUBLIC_KEY=${OPENNOW_UPDATE_ED25519_PUBLIC_KEY}"
+             "OPENNOW_BUILD_VERSION=${OPENNOW_BUILD_VERSION}"
+             "${CARGO_EXECUTABLE}" build
+@@ -61,7 +91,7 @@ if(CMAKE_HOST_WIN32)
+ endif()
+ set(OPENNOW_GENERATED_NOTICES "${CMAKE_BINARY_DIR}/THIRD_PARTY_NOTICES.generated")
+ add_custom_target(opennow-license-notices ALL
+-    COMMAND "${CARGO_EXECUTABLE}" build
++    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_CARGO_ENV} "${CARGO_EXECUTABLE}" build
+             --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-core/Cargo.toml"
+             --target-dir "${OPENNOW_CORE_TARGET_DIR}"
+             --target "${OPENNOW_LICENSE_RUST_HOST}"
+@@ -187,7 +217,7 @@ if(WIN32)
+         "RUSTFLAGS=-C target-feature=+crt-static")
+ endif()
+ add_custom_target(opennow-update-helper-build ALL
+-    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_UPDATE_HELPER_ENV}
++    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_CARGO_ENV} ${OPENNOW_UPDATE_HELPER_ENV}
+             "OPENNOW_UPDATE_ED25519_PUBLIC_KEY=${OPENNOW_UPDATE_ED25519_PUBLIC_KEY}"
+             "OPENNOW_BUILD_VERSION=${OPENNOW_BUILD_VERSION}"
+             "${CARGO_EXECUTABLE}" build
+@@ -277,7 +307,7 @@ file(GLOB_RECURSE OPENNOW_STREAMER_RUST_SOURCES CONFIGURE_DEPENDS
+     "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-streamer/crates/*/Cargo.toml")
+ add_custom_command(
+     OUTPUT ${OPENNOW_STREAMER_FFI_ARTIFACTS}
+-    COMMAND "${CMAKE_COMMAND}" -E env --unset=MAKEFLAGS --unset=MFLAGS
++    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_CARGO_ENV} --unset=MAKEFLAGS --unset=MFLAGS
+             "CMAKE=${CMAKE_COMMAND}"
+             "${CARGO_EXECUTABLE}" build
+             --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-streamer/Cargo.toml"
+@@ -314,7 +344,7 @@ set(OPENNOW_STREAMER_PEER_PROBE
+     "${OPENNOW_STREAMER_PEER_PROBE_ARTIFACT_ROOT}/release/${OPENNOW_STREAMER_PEER_PROBE_NAME}")
+ add_custom_command(
+     OUTPUT "${OPENNOW_STREAMER_PEER_PROBE}"
+-    COMMAND "${CMAKE_COMMAND}" -E env --unset=MAKEFLAGS --unset=MFLAGS
++    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_CARGO_ENV} --unset=MAKEFLAGS --unset=MFLAGS
+             "CMAKE=${CMAKE_COMMAND}"
+             "${CARGO_EXECUTABLE}" build
+             --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-streamer/Cargo.toml"
+@@ -349,7 +379,7 @@ set(OPENNOW_STREAMER_BIN_ARTIFACT
+     "${OPENNOW_STREAMER_ARTIFACT_ROOT}/${OPENNOW_STREAMER_PROFILE}/${OPENNOW_STREAMER_BIN_NAME}")
+ add_custom_command(
+     OUTPUT "${OPENNOW_STREAMER_BIN_ARTIFACT}"
+-    COMMAND "${CMAKE_COMMAND}" -E env --unset=MAKEFLAGS --unset=MFLAGS
++    COMMAND "${CMAKE_COMMAND}" -E env ${OPENNOW_CARGO_ENV} --unset=MAKEFLAGS --unset=MFLAGS
+             "CMAKE=${CMAKE_COMMAND}"
+             "${CARGO_EXECUTABLE}" build
+             --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-streamer/Cargo.toml"
