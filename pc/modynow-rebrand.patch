@@ -1,0 +1,3252 @@
+diff --git a/native/opennow-core/src/reports.rs b/native/opennow-core/src/reports.rs
+index 9811260..5887072 100644
+--- a/native/opennow-core/src/reports.rs
++++ b/native/opennow-core/src/reports.rs
+@@ -6,7 +6,7 @@ use std::io::Write;
+ use std::path::{Path, PathBuf};
+ use std::time::Duration;
+ 
+-pub const DEFAULT_REPORTS_API: &str = "https://opennow-reports-production.up.railway.app";
++pub const DEFAULT_REPORTS_API: &str = "https://modynow-stats.invalid"; // ModyNOW: no upstream analytics; set OPENNOW_REPORTS_API to own opt-in endpoint
+ const MAX_REPORT_JSON_BYTES: usize = 64 * 1024;
+ const MAX_LOG_TEXT_BYTES: u64 = 32 * 1024 * 1024;
+ const MAX_LOG_GZIP_BYTES: usize = 5 * 1024 * 1024;
+diff --git a/native/opennow-core/src/thanks.rs b/native/opennow-core/src/thanks.rs
+index 0f627ac..9c16672 100644
+--- a/native/opennow-core/src/thanks.rs
++++ b/native/opennow-core/src/thanks.rs
+@@ -8,7 +8,7 @@ use std::time::Duration;
+ use url::Url;
+ 
+ const CONTRIBUTORS_URL: &str =
+-    "https://api.github.com/repos/OpenCloudGaming/OpenNOW/contributors?per_page=100";
++    "https://api.github.com/repos/mody177177-cmyk/ModyNOW/contributors?per_page=100";
+ const SUPPORTERS_URL: &str = "https://github.com/sponsors/zortos293";
+ const MAXIMUM_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
+ 
+diff --git a/native/opennow-core/src/updater.rs b/native/opennow-core/src/updater.rs
+index 8902900..c4a864b 100644
+--- a/native/opennow-core/src/updater.rs
++++ b/native/opennow-core/src/updater.rs
+@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
+ use std::sync::Mutex;
+ use std::time::Duration;
+ 
+-const RELEASES_URL: &str = "https://api.github.com/repos/OpenCloudGaming/OpenNOW/releases";
+-const RELEASES_PAGE: &str = "https://github.com/OpenCloudGaming/OpenNOW/releases";
+-const RELEASE_ASSET_PREFIX: &str = "https://github.com/OpenCloudGaming/OpenNOW/releases/download/";
++const RELEASES_URL: &str = "https://api.github.com/repos/mody177177-cmyk/ModyNOW/releases";
++const RELEASES_PAGE: &str = "https://github.com/mody177177-cmyk/ModyNOW/releases";
++const RELEASE_ASSET_PREFIX: &str = "https://github.com/mody177177-cmyk/ModyNOW/releases/download/";
+ const MAXIMUM_RELEASE_METADATA_BYTES: u64 = 8 * 1024 * 1024;
+ 
+ #[derive(Clone)]
+@@ -1010,7 +1010,7 @@ fn parse_version(value: &str) -> Option<Version> {
+ 
+ fn trusted_release_url(value: &str) -> bool {
+     value
+-        .strip_prefix("https://github.com/OpenCloudGaming/OpenNOW/releases/")
++        .strip_prefix("https://github.com/mody177177-cmyk/ModyNOW/releases/")
+         .is_some_and(|suffix| !suffix.is_empty())
+ }
+ 
+@@ -1578,7 +1578,7 @@ mod tests {
+     fn release(version: &str, prerelease: bool) -> Release {
+         Release {
+             tag_name: version.to_owned(),
+-            html_url: format!("https://github.com/OpenCloudGaming/OpenNOW/releases/tag/{version}"),
++            html_url: format!("https://github.com/mody177177-cmyk/ModyNOW/releases/tag/{version}"),
+             body: None,
+             draft: false,
+             prerelease,
+@@ -2136,7 +2136,7 @@ mod tests {
+     #[test]
+     fn update_urls_assets_and_names_are_strictly_scoped() {
+         assert!(trusted_release_url(
+-            "https://github.com/OpenCloudGaming/OpenNOW/releases/tag/v1.0.0"
++            "https://github.com/mody177177-cmyk/ModyNOW/releases/tag/v1.0.0"
+         ));
+         assert!(!trusted_release_url("https://example.com/releases/tag/v1"));
+         assert!(safe_asset_name("OpenNOW-Qt-linux-x64.AppImage"));
+diff --git a/opennow-qt/CMakeLists.txt b/opennow-qt/CMakeLists.txt
+index 667e334..ae862d5 100644
+--- a/opennow-qt/CMakeLists.txt
++++ b/opennow-qt/CMakeLists.txt
+@@ -66,7 +66,7 @@ include(cmake/Sources.cmake)
+ include(cmake/Resources.cmake)
+ 
+ if(WIN32 OR APPLE)
+-    set(OPENNOW_EXECUTABLE_NAME "OpenNOW")
++    set(OPENNOW_EXECUTABLE_NAME "ModyNOW")
+ else()
+     set(OPENNOW_EXECUTABLE_NAME "opennow-qt")
+ endif()
+@@ -74,7 +74,7 @@ set_target_properties(opennow-qt PROPERTIES
+     OUTPUT_NAME "${OPENNOW_EXECUTABLE_NAME}"
+     WIN32_EXECUTABLE TRUE
+     MACOSX_BUNDLE TRUE
+-    MACOSX_BUNDLE_BUNDLE_NAME "OpenNOW"
++    MACOSX_BUNDLE_BUNDLE_NAME "ModyNOW"
+     MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.opencloudgaming.OpenNOW"
+     MACOSX_BUNDLE_SHORT_VERSION_STRING "${OPENNOW_NUMERIC_VERSION}"
+     MACOSX_BUNDLE_BUNDLE_VERSION "${OPENNOW_NUMERIC_VERSION}"
+diff --git a/opennow-qt/qml/Main.qml b/opennow-qt/qml/Main.qml
+index 3987ab3..31aace9 100644
+--- a/opennow-qt/qml/Main.qml
++++ b/opennow-qt/qml/Main.qml
+@@ -1,12 +1,12 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ ApplicationWindow {
+     id: window
+     // Frame-generation pacing and the capability test need the refresh rate of the
+-    // display OpenNOW is on; SettingsState owns the override logic.
++    // display ModyNOW is on; SettingsState owns the override logic.
+     Binding {
+         target: ShellStore.settingsOwnerState
+         property: "detectedDisplayHz"
+@@ -20,7 +20,7 @@ ApplicationWindow {
+     visible: true
+     visibility: ApplicationWindow.Windowed
+     color: "black"
+-    title: qsTr("OpenNOW")
++    title: qsTr("ModyNOW")
+     WindowTheme {
+         id: windowTheme
+         targetWindow: window
+@@ -1133,21 +1133,21 @@ ApplicationWindow {
+             panelInset: endingSession && !waitingForSession ? 48 : 0
+             eyebrow: quittingApplication ? qsTr("QUIT") : switchingAccount ? qsTr("END SESSION TO SWITCH") : endingSession
+                 ? (waitingForSession ? qsTr("LEAVE QUEUE") : qsTr("END SESSION")) : qsTr("UPDATE")
+-            title: quittingApplication ? qsTr("Quit OpenNOW?")
++            title: quittingApplication ? qsTr("Quit ModyNOW?")
+                 : switchingAccount ? qsTr("Switch to %1?").arg(switchTargetName) : endingSession
+                 ? (waitingForSession ? qsTr("Leave this session request?") : qsTr("End this session?"))
+                 : qsTr("Update could not be completed")
+             message: quittingApplication && !window.sessionQuitPending
+-                ? qsTr("OpenNOW will close and disconnect from any active cloud session.")
++                ? qsTr("ModyNOW will close and disconnect from any active cloud session.")
+                 : switchingAccount || quittingApplication
+                 ? qsTr("Your game will close on the remote rig. This session cannot be resumed after it ends.")
+                 : endingSession
+                 ? (waitingForSession ? qsTr("Your session request will be cancelled and you will leave the queue.")
+                     : qsTr("Your game will close on the remote rig. Unsaved progress may be lost. This session cannot be resumed after it ends."))
+                 : ShellStore.updaterFailureMessage
+-            safeText: quittingApplication ? qsTr("Keep OpenNOW open") : endingSession
++            safeText: quittingApplication ? qsTr("Keep ModyNOW open") : endingSession
+                 ? (waitingForSession ? qsTr("Keep waiting") : qsTr("Keep playing")) : qsTr("Close")
+-            actionText: quittingApplication ? qsTr("Quit OpenNOW") : switchingAccount ? qsTr("End and switch") : endingSession
++            actionText: quittingApplication ? qsTr("Quit ModyNOW") : switchingAccount ? qsTr("End and switch") : endingSession
+                 ? (waitingForSession ? qsTr("Cancel session") : qsTr("End session")) : ""
+             danger: quittingApplication || endingSession
+             safeButtonObjectName: quittingApplication ? "quitConfirmKeepOpen" : endingSession
+@@ -1279,7 +1279,7 @@ ApplicationWindow {
+         width: 1
+         height: 1
+         opacity: 0.01
+-        Accessible.name: qsTr("OpenNOW status")
++        Accessible.name: qsTr("ModyNOW status")
+         Accessible.role: Accessible.StaticText
+ 
+         function routeName(route) {
+diff --git a/opennow-qt/qml/components/AppChrome.qml b/opennow-qt/qml/components/AppChrome.qml
+index 15b7fba..1a9786b 100644
+--- a/opennow-qt/qml/components/AppChrome.qml
++++ b/opennow-qt/qml/components/AppChrome.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/components/ArtworkSource.qml b/opennow-qt/qml/components/ArtworkSource.qml
+index b42a3e5..58a04ee 100644
+--- a/opennow-qt/qml/components/ArtworkSource.qml
++++ b/opennow-qt/qml/components/ArtworkSource.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     id: root
+diff --git a/opennow-qt/qml/components/CloudLibraryActions.qml b/opennow-qt/qml/components/CloudLibraryActions.qml
+index c29c74d..895e2ee 100644
+--- a/opennow-qt/qml/components/CloudLibraryActions.qml
++++ b/opennow-qt/qml/components/CloudLibraryActions.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleActionButton.qml b/opennow-qt/qml/components/ConsoleActionButton.qml
+index e0417d6..a2aad52 100644
+--- a/opennow-qt/qml/components/ConsoleActionButton.qml
++++ b/opennow-qt/qml/components/ConsoleActionButton.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Button {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleActionColumn.qml b/opennow-qt/qml/components/ConsoleActionColumn.qml
+index b28c0e3..c1a8732 100644
+--- a/opennow-qt/qml/components/ConsoleActionColumn.qml
++++ b/opennow-qt/qml/components/ConsoleActionColumn.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleChoiceSheet.qml b/opennow-qt/qml/components/ConsoleChoiceSheet.qml
+index fb13af3..45a419d 100644
+--- a/opennow-qt/qml/components/ConsoleChoiceSheet.qml
++++ b/opennow-qt/qml/components/ConsoleChoiceSheet.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleFilterSheet.qml b/opennow-qt/qml/components/ConsoleFilterSheet.qml
+index 531b023..28bef8a 100644
+--- a/opennow-qt/qml/components/ConsoleFilterSheet.qml
++++ b/opennow-qt/qml/components/ConsoleFilterSheet.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleLaunchAnimation.qml b/opennow-qt/qml/components/ConsoleLaunchAnimation.qml
+index 9a0c13b..bef329d 100644
+--- a/opennow-qt/qml/components/ConsoleLaunchAnimation.qml
++++ b/opennow-qt/qml/components/ConsoleLaunchAnimation.qml
+@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Shapes
+ import QtMultimedia
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+@@ -373,12 +373,12 @@ Item {
+     SoundEffect {
+         id: airSound
+         objectName: "launchAirSound"
+-        source: root.soundEnabled ? "qrc:/qt/qml/OpenNOW/res/sounds/launch-air.wav" : ""
++        source: root.soundEnabled ? "qrc:/qt/qml/ModyNOW/res/sounds/launch-air.wav" : ""
+     }
+     SoundEffect {
+         id: openSound
+         objectName: "launchOpenSound"
+-        source: root.soundEnabled ? "qrc:/qt/qml/OpenNOW/res/sounds/launch-open.wav" : ""
++        source: root.soundEnabled ? "qrc:/qt/qml/ModyNOW/res/sounds/launch-open.wav" : ""
+     }
+     SequentialAnimation {
+         id: soundFade
+diff --git a/opennow-qt/qml/components/ConsoleListRow.qml b/opennow-qt/qml/components/ConsoleListRow.qml
+index da5f642..5f461f2 100644
+--- a/opennow-qt/qml/components/ConsoleListRow.qml
++++ b/opennow-qt/qml/components/ConsoleListRow.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ ItemDelegate {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleSheetFrame.qml b/opennow-qt/qml/components/ConsoleSheetFrame.qml
+index 11f4ba9..00ac791 100644
+--- a/opennow-qt/qml/components/ConsoleSheetFrame.qml
++++ b/opennow-qt/qml/components/ConsoleSheetFrame.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleStoreChip.qml b/opennow-qt/qml/components/ConsoleStoreChip.qml
+index 5fe6fe1..ea4b7a2 100644
+--- a/opennow-qt/qml/components/ConsoleStoreChip.qml
++++ b/opennow-qt/qml/components/ConsoleStoreChip.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleStoreMark.qml b/opennow-qt/qml/components/ConsoleStoreMark.qml
+index e20f010..3f6cab3 100644
+--- a/opennow-qt/qml/components/ConsoleStoreMark.qml
++++ b/opennow-qt/qml/components/ConsoleStoreMark.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/components/ConsoleStores.qml b/opennow-qt/qml/components/ConsoleStores.qml
+index e292306..70145e7 100644
+--- a/opennow-qt/qml/components/ConsoleStores.qml
++++ b/opennow-qt/qml/components/ConsoleStores.qml
+@@ -1,6 +1,6 @@
+ pragma Singleton
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     function label(store) {
+diff --git a/opennow-qt/qml/components/ConsoleWarningSheet.qml b/opennow-qt/qml/components/ConsoleWarningSheet.qml
+index ccbaea1..34769b3 100644
+--- a/opennow-qt/qml/components/ConsoleWarningSheet.qml
++++ b/opennow-qt/qml/components/ConsoleWarningSheet.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/components/ControllerGlyph.qml b/opennow-qt/qml/components/ControllerGlyph.qml
+index 895720f..e3206ce 100644
+--- a/opennow-qt/qml/components/ControllerGlyph.qml
++++ b/opennow-qt/qml/components/ControllerGlyph.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Row {
+     id: root
+diff --git a/opennow-qt/qml/components/FocusFrame.qml b/opennow-qt/qml/components/FocusFrame.qml
+index 6b43fd0..f99f1d7 100644
+--- a/opennow-qt/qml/components/FocusFrame.qml
++++ b/opennow-qt/qml/components/FocusFrame.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/components/GameTile.qml b/opennow-qt/qml/components/GameTile.qml
+index fe8d3b6..55e537d 100644
+--- a/opennow-qt/qml/components/GameTile.qml
++++ b/opennow-qt/qml/components/GameTile.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Shapes
+-import OpenNOW
++import ModyNOW
+ 
+ ItemDelegate {
+     id: root
+diff --git a/opennow-qt/qml/components/GlassButton.qml b/opennow-qt/qml/components/GlassButton.qml
+index f88b01d..87a7c0f 100644
+--- a/opennow-qt/qml/components/GlassButton.qml
++++ b/opennow-qt/qml/components/GlassButton.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Button {
+     id: root
+diff --git a/opennow-qt/qml/components/GlassPanel.qml b/opennow-qt/qml/components/GlassPanel.qml
+index e80da0a..eca50f7 100644
+--- a/opennow-qt/qml/components/GlassPanel.qml
++++ b/opennow-qt/qml/components/GlassPanel.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/components/HintBar.qml b/opennow-qt/qml/components/HintBar.qml
+index e8f896c..24b9f32 100644
+--- a/opennow-qt/qml/components/HintBar.qml
++++ b/opennow-qt/qml/components/HintBar.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ GlassPanel {
+     id: root
+diff --git a/opennow-qt/qml/components/HomeTileMenu.qml b/opennow-qt/qml/components/HomeTileMenu.qml
+index 1443cc9..7d91f3c 100644
+--- a/opennow-qt/qml/components/HomeTileMenu.qml
++++ b/opennow-qt/qml/components/HomeTileMenu.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ ConsoleChoiceSheet {
+     id: root
+diff --git a/opennow-qt/qml/components/InputPromptIcons.qml b/opennow-qt/qml/components/InputPromptIcons.qml
+index 6dde671..bb13b3f 100644
+--- a/opennow-qt/qml/components/InputPromptIcons.qml
++++ b/opennow-qt/qml/components/InputPromptIcons.qml
+@@ -77,6 +77,6 @@ QtObject {
+         if (!asset)
+             return ""
+         const dark = 0.299 * ink.r + 0.587 * ink.g + 0.114 * ink.b < 0.5
+-        return "qrc:/qt/qml/OpenNOW/res/input-prompts/" + asset + (dark ? "-dark.svg" : ".svg")
++        return "qrc:/qt/qml/ModyNOW/res/input-prompts/" + asset + (dark ? "-dark.svg" : ".svg")
+     }
+ }
+diff --git a/opennow-qt/qml/components/KeyboardGlyph.qml b/opennow-qt/qml/components/KeyboardGlyph.qml
+index 881c261..9275733 100644
+--- a/opennow-qt/qml/components/KeyboardGlyph.qml
++++ b/opennow-qt/qml/components/KeyboardGlyph.qml
+@@ -1,7 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Row {
+     id: root
+diff --git a/opennow-qt/qml/components/LaunchStage.qml b/opennow-qt/qml/components/LaunchStage.qml
+index 5e5e575..d31c7f5 100644
+--- a/opennow-qt/qml/components/LaunchStage.qml
++++ b/opennow-qt/qml/components/LaunchStage.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/components/MotionProgress.qml b/opennow-qt/qml/components/MotionProgress.qml
+index 1ea3637..ecb9f27 100644
+--- a/opennow-qt/qml/components/MotionProgress.qml
++++ b/opennow-qt/qml/components/MotionProgress.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ // One interruptible owner for a reveal. Consumers derive opacity/scale from
+ // progress, retain their content while present, and keep hit-test bounds fixed.
+diff --git a/opennow-qt/qml/components/NavPill.qml b/opennow-qt/qml/components/NavPill.qml
+index 91dad87..2ac7608 100644
+--- a/opennow-qt/qml/components/NavPill.qml
++++ b/opennow-qt/qml/components/NavPill.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ GlassPanel {
+     id: root
+@@ -81,7 +81,7 @@ GlassPanel {
+                                 height: 26
+                                 visible: destination.modelData.icon !== ""
+                                 source: destination.modelData.icon === "" ? ""
+-                                    : "qrc:/qt/qml/OpenNOW/res/icons/" + destination.modelData.icon
++                                    : "qrc:/qt/qml/ModyNOW/res/icons/" + destination.modelData.icon
+                                         + (destination.current !== Theme.lightMode ? "-on-light" : "") + ".svg"
+                                 sourceSize: Qt.size(52, 52)
+                                 fillMode: Image.PreserveAspectFit
+diff --git a/opennow-qt/qml/components/PageEntrance.qml b/opennow-qt/qml/components/PageEntrance.qml
+index c52b3a2..6ec86a6 100644
+--- a/opennow-qt/qml/components/PageEntrance.qml
++++ b/opennow-qt/qml/components/PageEntrance.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ // Animate only the incoming page, never the shell or native video surface.
+ // Restarting replaces the previous transition; no delayed swaps or stale pages.
+diff --git a/opennow-qt/qml/components/PosterTile.qml b/opennow-qt/qml/components/PosterTile.qml
+index 560cf15..c69a88b 100644
+--- a/opennow-qt/qml/components/PosterTile.qml
++++ b/opennow-qt/qml/components/PosterTile.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ ItemDelegate {
+     id: root
+diff --git a/opennow-qt/qml/components/QueueAdPlayback.qml b/opennow-qt/qml/components/QueueAdPlayback.qml
+index d953482..f60d7db 100644
+--- a/opennow-qt/qml/components/QueueAdPlayback.qml
++++ b/opennow-qt/qml/components/QueueAdPlayback.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtMultimedia
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     id: root
+diff --git a/opennow-qt/qml/components/ReleaseNotes.qml b/opennow-qt/qml/components/ReleaseNotes.qml
+index 269d264..c6937a7 100644
+--- a/opennow-qt/qml/components/ReleaseNotes.qml
++++ b/opennow-qt/qml/components/ReleaseNotes.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // Use Qt's document renderer for headings, lists, tables, links and code blocks.
+ // Keep release content selectable without allowing it to edit app state.
+diff --git a/opennow-qt/qml/components/RoundedArtwork.qml b/opennow-qt/qml/components/RoundedArtwork.qml
+index 2ba88b3..15d2aef 100644
+--- a/opennow-qt/qml/components/RoundedArtwork.qml
++++ b/opennow-qt/qml/components/RoundedArtwork.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Effects
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/components/ScreenBackground.qml b/opennow-qt/qml/components/ScreenBackground.qml
+index c67c4b0..7c12f2b 100644
+--- a/opennow-qt/qml/components/ScreenBackground.qml
++++ b/opennow-qt/qml/components/ScreenBackground.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/components/SessionGlyphs.qml b/opennow-qt/qml/components/SessionGlyphs.qml
+index 89c005e..4253638 100644
+--- a/opennow-qt/qml/components/SessionGlyphs.qml
++++ b/opennow-qt/qml/components/SessionGlyphs.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     id: root
+diff --git a/opennow-qt/qml/components/SettingRow.qml b/opennow-qt/qml/components/SettingRow.qml
+index 8647db0..3f265a4 100644
+--- a/opennow-qt/qml/components/SettingRow.qml
++++ b/opennow-qt/qml/components/SettingRow.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ ItemDelegate {
+     id: root
+@@ -418,7 +418,7 @@ ItemDelegate {
+                 Row {
+                     height: 34
+                     spacing: 12
+-                    Text { height: 34; verticalAlignment: Text.AlignVCenter; text: root.rowData.name || qsTr("OpenNOW profile"); color: Theme.label; font.family: Theme.displayFont; font.pixelSize: 28; font.weight: Font.Black }
++                    Text { height: 34; verticalAlignment: Text.AlignVCenter; text: root.rowData.name || qsTr("ModyNOW profile"); color: Theme.label; font.family: Theme.displayFont; font.pixelSize: 28; font.weight: Font.Black }
+                     Rectangle {
+                         anchors.verticalCenter: parent.verticalCenter
+                         width: tierText.implicitWidth + 20; height: 24; radius: 10
+diff --git a/opennow-qt/qml/components/StreamCaptureStatus.qml b/opennow-qt/qml/components/StreamCaptureStatus.qml
+index 54e0d4f..9441c63 100644
+--- a/opennow-qt/qml/components/StreamCaptureStatus.qml
++++ b/opennow-qt/qml/components/StreamCaptureStatus.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/components/StreamEndNoticeCopy.qml b/opennow-qt/qml/components/StreamEndNoticeCopy.qml
+index 9daa742..8ce20be 100644
+--- a/opennow-qt/qml/components/StreamEndNoticeCopy.qml
++++ b/opennow-qt/qml/components/StreamEndNoticeCopy.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     id: root
+diff --git a/opennow-qt/qml/components/StreamIdleWarning.qml b/opennow-qt/qml/components/StreamIdleWarning.qml
+index 28c91d7..b87ce59 100644
+--- a/opennow-qt/qml/components/StreamIdleWarning.qml
++++ b/opennow-qt/qml/components/StreamIdleWarning.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/components/StreamPointerLockHint.qml b/opennow-qt/qml/components/StreamPointerLockHint.qml
+index 49d8325..83dfbf1 100644
+--- a/opennow-qt/qml/components/StreamPointerLockHint.qml
++++ b/opennow-qt/qml/components/StreamPointerLockHint.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/components/TenBitWarningDialog.qml b/opennow-qt/qml/components/TenBitWarningDialog.qml
+index ea4da94..7bb9236 100644
+--- a/opennow-qt/qml/components/TenBitWarningDialog.qml
++++ b/opennow-qt/qml/components/TenBitWarningDialog.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Dialog {
+     id: root
+diff --git a/opennow-qt/qml/components/TogglePill.qml b/opennow-qt/qml/components/TogglePill.qml
+index 0cf2df9..23440e8 100644
+--- a/opennow-qt/qml/components/TogglePill.qml
++++ b/opennow-qt/qml/components/TogglePill.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Switch {
+     id: root
+diff --git a/opennow-qt/qml/components/VirtualKeyboard.qml b/opennow-qt/qml/components/VirtualKeyboard.qml
+index ee46048..e4c47d1 100644
+--- a/opennow-qt/qml/components/VirtualKeyboard.qml
++++ b/opennow-qt/qml/components/VirtualKeyboard.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/components/WindowTitleBar.qml b/opennow-qt/qml/components/WindowTitleBar.qml
+index b5fb911..84af1db 100644
+--- a/opennow-qt/qml/components/WindowTitleBar.qml
++++ b/opennow-qt/qml/components/WindowTitleBar.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/desktop/auth/DesktopAccountChip.qml b/opennow-qt/qml/desktop/auth/DesktopAccountChip.qml
+index be64a86..2167ebe 100644
+--- a/opennow-qt/qml/desktop/auth/DesktopAccountChip.qml
++++ b/opennow-qt/qml/desktop/auth/DesktopAccountChip.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ // Tier or alliance chip for a saved account. Tier values come from the core
+ // (FREE, PERFORMANCE, ULTIMATE); anything else renders neutrally as-is.
+diff --git a/opennow-qt/qml/desktop/auth/DesktopAccountPicker.qml b/opennow-qt/qml/desktop/auth/DesktopAccountPicker.qml
+index 1cd07d2..2b95e07 100644
+--- a/opennow-qt/qml/desktop/auth/DesktopAccountPicker.qml
++++ b/opennow-qt/qml/desktop/auth/DesktopAccountPicker.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // "Who's playing?" — the one saved-account picker for launch, the sidebar's
+ // "Manage accounts", settings and console mode. Keyboard focus stays on this
+diff --git a/opennow-qt/qml/desktop/auth/DesktopAccountTile.qml b/opennow-qt/qml/desktop/auth/DesktopAccountTile.qml
+index 6ce9bbc..bab48a8 100644
+--- a/opennow-qt/qml/desktop/auth/DesktopAccountTile.qml
++++ b/opennow-qt/qml/desktop/auth/DesktopAccountTile.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Shapes
+-import OpenNOW
++import ModyNOW
+ 
+ // One "Who's playing?" tile. The picker owns focus and selection; a tile only
+ // renders what it is told and reports clicks, so focus never moves into it.
+diff --git a/opennow-qt/qml/desktop/auth/DesktopSignInScreen.qml b/opennow-qt/qml/desktop/auth/DesktopSignInScreen.qml
+index f3bb04e..c5e07a4 100644
+--- a/opennow-qt/qml/desktop/auth/DesktopSignInScreen.qml
++++ b/opennow-qt/qml/desktop/auth/DesktopSignInScreen.qml
+@@ -4,7 +4,7 @@ import QtQuick.Controls
+ import QtQuick.Effects
+ import QtQuick.Shapes
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -210,13 +210,13 @@ FocusScope {
+             spacing: DesktopTokens.px(22)
+             HeaderLink {
+                 text: qsTr("Why an account?")
+-                explanation: qsTr("OpenNOW is a native client for GeForce NOW and its alliance partners. Sign in with your provider to access your library, browse the stores and connect with friends.")
++                explanation: qsTr("ModyNOW is a native client for GeForce NOW and its alliance partners. Sign in with your provider to access your library, browse the stores and connect with friends.")
+             }
+-            HeaderLink { text: qsTr("Source"); destination: "https://github.com/OpenCloudGaming/OpenNOW" }
++            HeaderLink { text: qsTr("Source"); destination: "https://github.com/mody177177-cmyk/ModyNOW" }
+             HeaderLink {
+                 text: qsTr("Privacy")
+-                explanation: qsTr("OpenNOW never sees your password. Sign-in happens on your provider's own page and only a session token comes back.")
+-                    + "\n\n" + qsTr("OpenNOW prefers the OS keychain for saved session tokens. If it is unavailable, tokens are saved unencrypted on disk.")
++                explanation: qsTr("ModyNOW never sees your password. Sign-in happens on your provider's own page and only a session token comes back.")
++                    + "\n\n" + qsTr("ModyNOW prefers the OS keychain for saved session tokens. If it is unavailable, tokens are saved unencrypted on disk.")
+             }
+         }
+     }
+@@ -301,7 +301,7 @@ FocusScope {
+                         BodyText {
+                             width: parent.width
+                             text: root.failed ? (ShellStore.authMessage || qsTr("Your provider returned without a usable session. Nothing was saved."))
+-                                : root.waiting ? (root.qrRequested ? qsTr("Scan with your phone and approve the request on your provider. This screen moves on by itself.") : qsTr("A secure provider page is open. Approve it there and return to OpenNOW."))
++                                : root.waiting ? (root.qrRequested ? qsTr("Scan with your phone and approve the request on your provider. This screen moves on by itself.") : qsTr("A secure provider page is open. Approve it there and return to ModyNOW."))
+                                 : qsTr("Nothing works until your provider tells us who you are.")
+                         }
+                     }
+@@ -442,7 +442,7 @@ FocusScope {
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 spacing: DesktopTokens.px(2)
+                                 BodyText { width: parent.width; text: qsTr("Stay signed in on this PC"); color: DesktopTokens.text; font.weight: Font.ExtraBold; lineHeight: DesktopTokens.px(17) }
+-                                BodyText { width: parent.width; text: qsTr("OpenNOW prefers the OS keychain for saved session tokens. If it is unavailable, tokens are saved unencrypted on disk."); color: root.mutedInk; font.pixelSize: DesktopTokens.px(12); lineHeight: DesktopTokens.px(16) }
++                                BodyText { width: parent.width; text: qsTr("ModyNOW prefers the OS keychain for saved session tokens. If it is unavailable, tokens are saved unencrypted on disk."); color: root.mutedInk; font.pixelSize: DesktopTokens.px(12); lineHeight: DesktopTokens.px(16) }
+                             }
+                             Rectangle {
+                                 anchors.right: parent.right
+@@ -516,7 +516,7 @@ FocusScope {
+                                 }
+                                 BodyText {
+                                     width: parent.width
+-                                    text: qsTr("While OpenNOW is in early testing, usage statistics and problem reports are sent to the developer automatically with your GeForce NOW username and redacted logs. You can turn this off anytime in Settings → Account → Privacy.")
++                                    text: qsTr("While ModyNOW is in early testing, usage statistics and problem reports are sent to the developer automatically with your GeForce NOW username and redacted logs. You can turn this off anytime in Settings → Account → Privacy.")
+                                     color: root.mutedInk
+                                     font.pixelSize: DesktopTokens.px(12)
+                                     lineHeight: DesktopTokens.px(16)
+@@ -571,7 +571,7 @@ FocusScope {
+                         }
+                         BodyText {
+                             width: parent.width - DesktopTokens.px(20)
+-                            text: qsTr("OpenNOW never sees your password. Sign-in happens on your provider's own page and only a session token comes back.")
++                            text: qsTr("ModyNOW never sees your password. Sign-in happens on your provider's own page and only a session token comes back.")
+                             color: root.faintInk
+                             font.pixelSize: DesktopTokens.px(12)
+                             lineHeight: DesktopTokens.px(16)
+diff --git a/opennow-qt/qml/desktop/components/DesktopBackdrop.qml b/opennow-qt/qml/desktop/components/DesktopBackdrop.qml
+index 4b41256..beb4e16 100644
+--- a/opennow-qt/qml/desktop/components/DesktopBackdrop.qml
++++ b/opennow-qt/qml/desktop/components/DesktopBackdrop.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+@@ -10,7 +10,7 @@ Item {
+     readonly property bool customBackground: !root.signIn && ShellStore.settings.desktopBackground === "custom"
+     readonly property string normalizedArtwork: root.artwork !== ""
+         ? DesktopTokens.decodeArtworkUrl(root.artwork)
+-        : root.signIn ? "qrc:/qt/qml/OpenNOW/res/brand/signin-hero.jpg" : "qrc:/qt/qml/OpenNOW/res/brand/desktop-renew.jpg"
++        : root.signIn ? "qrc:/qt/qml/ModyNOW/res/brand/signin-hero.jpg" : "qrc:/qt/qml/ModyNOW/res/brand/desktop-renew.jpg"
+ 
+     ArtworkSource {
+         id: artworkSource
+diff --git a/opennow-qt/qml/desktop/components/DesktopBrandLockup.qml b/opennow-qt/qml/desktop/components/DesktopBrandLockup.qml
+index c8b73ef..a610feb 100644
+--- a/opennow-qt/qml/desktop/components/DesktopBrandLockup.qml
++++ b/opennow-qt/qml/desktop/components/DesktopBrandLockup.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+@@ -20,7 +20,7 @@ Item {
+         anchors.verticalCenter: parent.verticalCenter
+         height: root.markHeight
+         width: Math.max(1, Math.round(height * root.markAspect))
+-        source: "qrc:/qt/qml/OpenNOW/res/brand/opennow-mark.png"
++        source: "qrc:/qt/qml/ModyNOW/res/brand/opennow-mark.png"
+         fillMode: Image.PreserveAspectFit
+         mipmap: true
+         sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
+@@ -32,7 +32,7 @@ Item {
+         anchors.leftMargin: root.spacing
+         visible: root.textReveal > 0
+         opacity: root.textReveal
+-        text: "OpenNOW"
++        text: "ModyNOW"
+         color: root.ink
+         font.family: DesktopTokens.displayFont
+         font.pixelSize: root.fontPixelSize
+diff --git a/opennow-qt/qml/desktop/components/DesktopButton.qml b/opennow-qt/qml/desktop/components/DesktopButton.qml
+index 8c42c7b..36385d9 100644
+--- a/opennow-qt/qml/desktop/components/DesktopButton.qml
++++ b/opennow-qt/qml/desktop/components/DesktopButton.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Button {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopGameCarousel.qml b/opennow-qt/qml/desktop/components/DesktopGameCarousel.qml
+index 6da7215..09d7d35 100644
+--- a/opennow-qt/qml/desktop/components/DesktopGameCarousel.qml
++++ b/opennow-qt/qml/desktop/components/DesktopGameCarousel.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Effects
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopGameLabels.qml b/opennow-qt/qml/desktop/components/DesktopGameLabels.qml
+index 14455e2..c5db530 100644
+--- a/opennow-qt/qml/desktop/components/DesktopGameLabels.qml
++++ b/opennow-qt/qml/desktop/components/DesktopGameLabels.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+@@ -168,7 +168,7 @@ Item {
+             anchors.centerIn: parent
+             width: 12
+             height: 12
+-            source: "qrc:/qt/qml/OpenNOW/res/icons/desktop-lock.svg"
++            source: "qrc:/qt/qml/ModyNOW/res/icons/desktop-lock.svg"
+             sourceSize: Qt.size(32, 32)
+             fillMode: Image.PreserveAspectFit
+         }
+diff --git a/opennow-qt/qml/desktop/components/DesktopGameModal.qml b/opennow-qt/qml/desktop/components/DesktopGameModal.qml
+index 68ec70e..f426824 100644
+--- a/opennow-qt/qml/desktop/components/DesktopGameModal.qml
++++ b/opennow-qt/qml/desktop/components/DesktopGameModal.qml
+@@ -2,7 +2,7 @@ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -344,7 +344,7 @@ FocusScope {
+                                     y: DesktopTokens.px(2)
+                                     width: DesktopTokens.px(14)
+                                     height: width
+-                                    source: "qrc:/qt/qml/OpenNOW/res/icons/desktop-lock.svg"
++                                    source: "qrc:/qt/qml/ModyNOW/res/icons/desktop-lock.svg"
+                                     sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+                                 }
+                                 Text {
+diff --git a/opennow-qt/qml/desktop/components/DesktopGlyph.qml b/opennow-qt/qml/desktop/components/DesktopGlyph.qml
+index 1ee6fc5..2f6325d 100644
+--- a/opennow-qt/qml/desktop/components/DesktopGlyph.qml
++++ b/opennow-qt/qml/desktop/components/DesktopGlyph.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Image {
+     id: root
+@@ -21,7 +21,7 @@ Image {
+ 
+     source: root.icon === "desktop-gamepad.svg"
+         ? InputPromptIcons.sourceFor("controller", DesktopTokens.textHigh)
+-        : root.icon === "" ? "" : "qrc:/qt/qml/OpenNOW/res/icons/" + root.fileName
++        : root.icon === "" ? "" : "qrc:/qt/qml/ModyNOW/res/icons/" + root.fileName
+     sourceSize: Qt.size(Math.max(1, Math.round(width * dpr)), Math.max(1, Math.round(height * dpr)))
+     fillMode: Image.PreserveAspectFit
+     smooth: false
+diff --git a/opennow-qt/qml/desktop/components/DesktopKeyHint.qml b/opennow-qt/qml/desktop/components/DesktopKeyHint.qml
+index 70d4e55..5b06240 100644
+--- a/opennow-qt/qml/desktop/components/DesktopKeyHint.qml
++++ b/opennow-qt/qml/desktop/components/DesktopKeyHint.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Row {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopPoster.qml b/opennow-qt/qml/desktop/components/DesktopPoster.qml
+index 1adb409..b65bf64 100644
+--- a/opennow-qt/qml/desktop/components/DesktopPoster.qml
++++ b/opennow-qt/qml/desktop/components/DesktopPoster.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ ItemDelegate {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopPosterOverlay.qml b/opennow-qt/qml/desktop/components/DesktopPosterOverlay.qml
+index 74084ef..348677d 100644
+--- a/opennow-qt/qml/desktop/components/DesktopPosterOverlay.qml
++++ b/opennow-qt/qml/desktop/components/DesktopPosterOverlay.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopPosterSkeleton.qml b/opennow-qt/qml/desktop/components/DesktopPosterSkeleton.qml
+index 7adc113..5da298d 100644
+--- a/opennow-qt/qml/desktop/components/DesktopPosterSkeleton.qml
++++ b/opennow-qt/qml/desktop/components/DesktopPosterSkeleton.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopQueueSelector.qml b/opennow-qt/qml/desktop/components/DesktopQueueSelector.qml
+index 710e0ed..a0dab18 100644
+--- a/opennow-qt/qml/desktop/components/DesktopQueueSelector.qml
++++ b/opennow-qt/qml/desktop/components/DesktopQueueSelector.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Dialog {
+     id: root
+diff --git a/opennow-qt/qml/desktop/components/DesktopTextLink.qml b/opennow-qt/qml/desktop/components/DesktopTextLink.qml
+index b5a5be4..bc7bb15 100644
+--- a/opennow-qt/qml/desktop/components/DesktopTextLink.qml
++++ b/opennow-qt/qml/desktop/components/DesktopTextLink.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ AbstractButton {
+     id: link
+diff --git a/opennow-qt/qml/desktop/components/DesktopTokens.qml b/opennow-qt/qml/desktop/components/DesktopTokens.qml
+index 0d401ca..b5b6258 100644
+--- a/opennow-qt/qml/desktop/components/DesktopTokens.qml
++++ b/opennow-qt/qml/desktop/components/DesktopTokens.qml
+@@ -1,6 +1,6 @@
+ pragma Singleton
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     id: tokens
+@@ -117,7 +117,7 @@ QtObject {
+     }
+     function storeIconUrl(value) {
+         const key = storeKey(value)
+-        return key ? "qrc:/qt/qml/OpenNOW/res/icons/store-" + key + ".svg" : ""
++        return key ? "qrc:/qt/qml/ModyNOW/res/icons/store-" + key + ".svg" : ""
+     }
+     function storeLabel(value) {
+         const labels = {steam:"Steam", epic:"Epic Games", ubisoft:"Ubisoft Connect", battlenet:"Battle.net",
+@@ -137,7 +137,7 @@ QtObject {
+         return gameFeatureKeys.filter(key => found[key] === true)
+     }
+     function featureIconUrl(key) {
+-        return gameFeatureKeys.indexOf(key) >= 0 ? "qrc:/qt/qml/OpenNOW/res/icons/desktop-" + key + ".svg" : ""
++        return gameFeatureKeys.indexOf(key) >= 0 ? "qrc:/qt/qml/ModyNOW/res/icons/desktop-" + key + ".svg" : ""
+     }
+     function featureLabel(key) {
+         if (key === "rtx") return qsTr("RTX ray tracing")
+diff --git a/opennow-qt/qml/desktop/friends/DesktopFriendsScreen.qml b/opennow-qt/qml/desktop/friends/DesktopFriendsScreen.qml
+index c8ff0e6..e5f96aa 100644
+--- a/opennow-qt/qml/desktop/friends/DesktopFriendsScreen.qml
++++ b/opennow-qt/qml/desktop/friends/DesktopFriendsScreen.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     objectName: "desktopFriendsComingSoon"
+diff --git a/opennow-qt/qml/desktop/home/DesktopHomePoster.qml b/opennow-qt/qml/desktop/home/DesktopHomePoster.qml
+index 1e7361a..9341eed 100644
+--- a/opennow-qt/qml/desktop/home/DesktopHomePoster.qml
++++ b/opennow-qt/qml/desktop/home/DesktopHomePoster.qml
+@@ -1,7 +1,7 @@
+ pragma ComponentBehavior: Bound
+ 
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/home/DesktopHomeScreen.qml b/opennow-qt/qml/desktop/home/DesktopHomeScreen.qml
+index 6a45f8f..1160748 100644
+--- a/opennow-qt/qml/desktop/home/DesktopHomeScreen.qml
++++ b/opennow-qt/qml/desktop/home/DesktopHomeScreen.qml
+@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
+ 
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/library/DesktopCollectionDialog.qml b/opennow-qt/qml/desktop/library/DesktopCollectionDialog.qml
+index 7297c03..6d91d0a 100644
+--- a/opennow-qt/qml/desktop/library/DesktopCollectionDialog.qml
++++ b/opennow-qt/qml/desktop/library/DesktopCollectionDialog.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Dialog {
+     id: root
+diff --git a/opennow-qt/qml/desktop/library/DesktopLibraryScreen.qml b/opennow-qt/qml/desktop/library/DesktopLibraryScreen.qml
+index 545f2fe..86f8baa 100644
+--- a/opennow-qt/qml/desktop/library/DesktopLibraryScreen.qml
++++ b/opennow-qt/qml/desktop/library/DesktopLibraryScreen.qml
+@@ -1,7 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBackdrop.qml b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBackdrop.qml
+index 7213cc3..716f252 100644
+--- a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBackdrop.qml
++++ b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBackdrop.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+@@ -12,7 +12,7 @@ Rectangle {
+         height: 620 * coverScale
+         x: (root.width - width) / 2
+         y: (root.height - height) * 0.3
+-        source: "qrc:/qt/qml/OpenNOW/res/brand/signin-hero.jpg"
++        source: "qrc:/qt/qml/ModyNOW/res/brand/signin-hero.jpg"
+     }
+ 
+     Rectangle {
+diff --git a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBoost.qml b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBoost.qml
+index 4c85593..3983191 100644
+--- a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBoost.qml
++++ b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingBoost.qml
+@@ -1,7 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingModeCard.qml b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingModeCard.qml
+index cb8f8dd..1672dee 100644
+--- a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingModeCard.qml
++++ b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingModeCard.qml
+@@ -1,7 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ AbstractButton {
+     id: root
+@@ -33,8 +33,8 @@ AbstractButton {
+         Image {
+             width: parent.width; height: parent.height
+             y: root.consoleMode ? DesktopTokens.px(18) : 0
+-            source: root.consoleMode ? "qrc:/qt/qml/OpenNOW/res/onboarding/console-preview.png"
+-                : "qrc:/qt/qml/OpenNOW/res/onboarding/desktop-preview.png"
++            source: root.consoleMode ? "qrc:/qt/qml/ModyNOW/res/onboarding/console-preview.png"
++                : "qrc:/qt/qml/ModyNOW/res/onboarding/desktop-preview.png"
+             fillMode: Image.PreserveAspectCrop
+         }
+ 
+diff --git a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingNetwork.qml b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingNetwork.qml
+index f9b53cc..8e69d63 100644
+--- a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingNetwork.qml
++++ b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingNetwork.qml
+@@ -1,6 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingPicture.qml b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingPicture.qml
+index 1a88570..6822162 100644
+--- a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingPicture.qml
++++ b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingPicture.qml
+@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingScreen.qml b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingScreen.qml
+index 0ecd2e3..ea03b13 100644
+--- a/opennow-qt/qml/desktop/onboarding/DesktopOnboardingScreen.qml
++++ b/opennow-qt/qml/desktop/onboarding/DesktopOnboardingScreen.qml
+@@ -3,7 +3,7 @@ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -400,7 +400,7 @@ FocusScope {
+                             width: DesktopTokens.px(10); height: width; radius: width / 2; color: root.amber
+                         }
+                         Eyebrow {
+-                            text: qsTr("WELCOME TO THE OPENNOW BETA"); color: root.amber
++                            text: qsTr("WELCOME TO THE MODYNOW BETA"); color: root.amber
+                             font.pixelSize: DesktopTokens.px(11); lineHeight: DesktopTokens.px(14)
+                         }
+                     }
+@@ -503,7 +503,7 @@ FocusScope {
+                             radius: DesktopTokens.px(10); color: "transparent"
+                             border.width: parent.activeFocus ? 2 : 0; border.color: Theme.focus
+                         }
+-                        onClicked: Qt.openUrlExternally("https://github.com/OpenCloudGaming/OpenNOW/issues")
++                        onClicked: Qt.openUrlExternally("https://github.com/mody177177-cmyk/ModyNOW/issues")
+                     }
+                 }
+                 Card {
+@@ -526,8 +526,8 @@ FocusScope {
+                             x: DesktopTokens.px(66); anchors.verticalCenter: parent.verticalCenter
+                             width: sponsorButton.x - x - DesktopTokens.px(16)
+                             spacing: DesktopTokens.px(2)
+-                            Copy { text: qsTr("OpenNOW is free and open source."); color: Theme.label; font.pixelSize: DesktopTokens.px(13); font.weight: Font.ExtraBold; lineHeight: DesktopTokens.px(17) }
+-                            Copy { text: qsTr("If it earns a place on your computer, you can sponsor development. No payment is collected in OpenNOW."); font.pixelSize: DesktopTokens.px(12); lineHeight: DesktopTokens.px(16) }
++                            Copy { text: qsTr("ModyNOW is free and open source."); color: Theme.label; font.pixelSize: DesktopTokens.px(13); font.weight: Font.ExtraBold; lineHeight: DesktopTokens.px(17) }
++                            Copy { text: qsTr("If it earns a place on your computer, you can sponsor development. No payment is collected in ModyNOW."); font.pixelSize: DesktopTokens.px(12); lineHeight: DesktopTokens.px(16) }
+                         }
+                         Action {
+                             id: sponsorButton
+diff --git a/opennow-qt/qml/desktop/reporting/DesktopBugReportNotice.qml b/opennow-qt/qml/desktop/reporting/DesktopBugReportNotice.qml
+index e0ad7ff..8b28cdc 100644
+--- a/opennow-qt/qml/desktop/reporting/DesktopBugReportNotice.qml
++++ b/opennow-qt/qml/desktop/reporting/DesktopBugReportNotice.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -12,7 +12,7 @@ FocusScope {
+     onOpenedChanged: if (opened) Qt.callLater(root.restoreFocus)
+     MotionProgress { id: reveal; shown: root.opened }
+     Accessible.role: Accessible.Dialog
+-    Accessible.name: qsTr("Help fix OpenNOW faster")
++    Accessible.name: qsTr("Help fix ModyNOW faster")
+ 
+     readonly property var items: [
+         qsTr("Your GeForce NOW username, or your account e-mail if you have no username, and your provider"),
+@@ -111,7 +111,7 @@ FocusScope {
+                 }
+                 Text {
+                     width: parent.width
+-                    text: qsTr("Help fix OpenNOW faster")
++                    text: qsTr("Help fix ModyNOW faster")
+                     color: DesktopTokens.text
+                     font.family: DesktopTokens.displayFont
+                     font.pixelSize: DesktopTokens.titleSize
+@@ -120,7 +120,7 @@ FocusScope {
+                 }
+                 Text {
+                     width: parent.width
+-                    text: qsTr("OpenNOW is still experimental, so usage & bug reports are on by default. Usage statistics show what works, and when something breaks, a report goes straight to the developer.")
++                    text: qsTr("ModyNOW is still experimental, so usage & bug reports are on by default. Usage statistics show what works, and when something breaks, a report goes straight to the developer.")
+                     color: DesktopTokens.textBody
+                     font.family: DesktopTokens.bodyFont
+                     font.pixelSize: DesktopTokens.bodySize
+diff --git a/opennow-qt/qml/desktop/reporting/DesktopBugReportToast.qml b/opennow-qt/qml/desktop/reporting/DesktopBugReportToast.qml
+index 2631189..8ce397b 100644
+--- a/opennow-qt/qml/desktop/reporting/DesktopBugReportToast.qml
++++ b/opennow-qt/qml/desktop/reporting/DesktopBugReportToast.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Shapes
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+@@ -20,7 +20,7 @@ Rectangle {
+         case "stream_error": return qsTr("Your stream stopped with an error.")
+         case "frame_drops": return qsTr("Your stream kept dropping frames.")
+         case "library_error": return qsTr("Your library couldn't load.")
+-        default: return qsTr("OpenNOW ran into a problem.")
++        default: return qsTr("ModyNOW ran into a problem.")
+         }
+     }
+ 
+@@ -28,7 +28,7 @@ Rectangle {
+         : failed ? qsTr("Couldn't send the bug report")
+         : qsTr("Bug reported to the developer")
+     readonly property string body: !report ? ""
+-        : failed && report.queued ? qsTr("It will be retried the next time OpenNOW starts.")
++        : failed && report.queued ? qsTr("It will be retried the next time ModyNOW starts.")
+         : failed ? String(report.message || qsTr("Check your connection."))
+         : summary(String(report.kind)) + " " + (sending
+             ? qsTr("Collecting logs for the developer.")
+diff --git a/opennow-qt/qml/desktop/settings/DesktopSettingsScreen.qml b/opennow-qt/qml/desktop/settings/DesktopSettingsScreen.qml
+index 75a9407..40f4142 100644
+--- a/opennow-qt/qml/desktop/settings/DesktopSettingsScreen.qml
++++ b/opennow-qt/qml/desktop/settings/DesktopSettingsScreen.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -367,7 +367,7 @@ FocusScope {
+ 
+     function storeIcon(account) {
+         return DesktopTokens.storeIconUrl(account.provider || account.label)
+-            || "qrc:/qt/qml/OpenNOW/res/icons/desktop-nav-store.svg"
++            || "qrc:/qt/qml/ModyNOW/res/icons/desktop-nav-store.svg"
+     }
+ 
+     function storeAccent(account) {
+@@ -435,9 +435,9 @@ FocusScope {
+         if (!link)
+             return
+         if (link.id === "source")
+-            AppController.openExternalUrl("https://github.com/OpenCloudGaming/OpenNOW")
++            AppController.openExternalUrl("https://github.com/mody177177-cmyk/ModyNOW")
+         else if (link.id === "issues")
+-            AppController.openExternalUrl("https://github.com/OpenCloudGaming/OpenNOW/issues")
++            AppController.openExternalUrl("https://github.com/mody177177-cmyk/ModyNOW/issues")
+         else if (link.id === "diagnostics")
+             ShellStore.exportDiagnostics()
+     }
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopFrameGenerationTestDialog.qml b/opennow-qt/qml/desktop/settings/controls/DesktopFrameGenerationTestDialog.qml
+index 5fe5d36..3751f05 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopFrameGenerationTestDialog.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopFrameGenerationTestDialog.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ // Capability test results for every stream frame rate at once. The GPU is measured once
+ // per resolution (the cost per generated frame does not depend on the rate); every cell
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsAdvanced.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsAdvanced.qml
+index 2331e7b..a18e0c6 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsAdvanced.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsAdvanced.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ AbstractButton {
+     id: root
+     property string detail: ""
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsButton.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsButton.qml
+index 4df2883..7a1e404 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsButton.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsButton.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Button {
+     id: control
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsChoice.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsChoice.qml
+index 965d169..3d12369 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsChoice.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsChoice.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // The same inline disclosure/tile pattern as the resolution picker, for
+ // account-provided regions and longer lists such as interface languages.
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDisclosure.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDisclosure.qml
+index c412c31..f60216e 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDisclosure.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDisclosure.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ // Keep the content alive through closing and quick reversals. Only the clipped
+ // viewport changes height; the loaded content retains its natural layout.
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDlssOverrides.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDlssOverrides.qml
+index a5f7421..956745e 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDlssOverrides.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDlssOverrides.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // Cloud DLSS overrides (Option B): outcome tiles that each set a complete, valid
+ // override, a Next session summary of the wire values, and a Fine-tune disclosure
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDropdown.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDropdown.qml
+index 275cc12..d9bf385 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDropdown.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsDropdown.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsField.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsField.qml
+index fc25471..ce9953a 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsField.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsField.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ TextField {
+     id: control
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsFlightControlsPanel.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsFlightControlsPanel.qml
+index af38fc0..aa6c87e 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsFlightControlsPanel.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsFlightControlsPanel.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: root
+@@ -56,7 +56,7 @@ DesktopSettingsPanel {
+         if (device.status === "no-hid-path")
+             return qsTr("%1 · The system exposes no hidraw device for it, so it can't be forwarded. Check its kernel driver, or turn forwarding off to use it as a controller.").arg(deviceType(device.type));
+         if (device.status === "no-access")
+-            return qsTr("%1 · OpenNOW has no permission to open this device. Add a udev rule that grants access to its hidraw node.").arg(deviceType(device.type));
++            return qsTr("%1 · ModyNOW has no permission to open this device. Add a udev rule that grants access to its hidraw node.").arg(deviceType(device.type));
+         if (device.status === "controller")
+             return qsTr("Mapped as an Xbox controller. Some axes and buttons may not reach the game.");
+         if (device.status === "ignored")
+@@ -166,7 +166,7 @@ DesktopSettingsPanel {
+         paperStyle: true
+         glyph: "stick"
+         title: qsTr("No flight controls connected")
+-        description: qsTr("Plug in a supported stick, throttle, pedals or wheel. It appears here as soon as OpenNOW detects it.")
++        description: qsTr("Plug in a supported stick, throttle, pedals or wheel. It appears here as soon as ModyNOW detects it.")
+     }
+     DesktopSettingsRow {
+         width: parent.width
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsHevcHelp.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsHevcHelp.qml
+index e705417..ccd969c 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsHevcHelp.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsHevcHelp.qml
+@@ -1,6 +1,6 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: help
+@@ -78,7 +78,7 @@ Item {
+         }
+         Text {
+             width: parent.width
+-            text: qsTr("Your GPU still needs hardware HEVC decoding support. Installing the extension will not make H.265 work on hardware that cannot decode it. Restart OpenNOW after installation to check again.")
++            text: qsTr("Your GPU still needs hardware HEVC decoding support. Installing the extension will not make H.265 work on hardware that cannot decode it. Restart ModyNOW after installation to check again.")
+             color: Theme.textMuted
+             font.family: Theme.bodyFont
+             font.pixelSize: DesktopTokens.px(13)
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsIcon.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsIcon.qml
+index 6ac7e50..7f6f050 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsIcon.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsIcon.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Image {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsPanel.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsPanel.qml
+index 6c1de8f..48e46fa 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsPanel.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsPanel.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: panel
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsResolution.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsResolution.qml
+index 2a3fb52..5035f9e 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsResolution.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsResolution.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ // Inline, aspect-ratio grouped tile picker from Desktop Renew. No popup menu.
+ Item {
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsRow.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsRow.qml
+index 71cc65d..4fb07e3 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsRow.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsRow.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSection.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSection.qml
+index 7bf24c7..936a9ff 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSection.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSection.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSegmented.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSegmented.qml
+index e592638..8c7bd43 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSegmented.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSegmented.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutBinding.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutBinding.qml
+index b0f0dc8..4e11896 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutBinding.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutBinding.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ QtObject {
+     readonly property var defaults: ({
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutRow.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutRow.qml
+index adfef5c..a1c6004 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutRow.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsShortcutRow.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSlider.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSlider.qml
+index b35dbc3..7ba7772 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSlider.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsSlider.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Row {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsStepper.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsStepper.qml
+index 39bd423..24f999a 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsStepper.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsStepper.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsToggle.qml b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsToggle.qml
+index 5f472dd..ff00f72 100644
+--- a/opennow-qt/qml/desktop/settings/controls/DesktopSettingsToggle.qml
++++ b/opennow-qt/qml/desktop/settings/controls/DesktopSettingsToggle.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ AbstractButton {
+     id: control
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAboutPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAboutPage.qml
+index 547a759..bbc5d0b 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAboutPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAboutPage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+@@ -14,12 +14,12 @@ Column {
+     width: page.availableWidth; spacing: DesktopTokens.px(12)
+     DesktopSettingsPanel {
+         width: parent.width; paperStyle: true
+-        DesktopSettingsSection { text: qsTr("OPENNOW") }
++        DesktopSettingsSection { text: qsTr("MODYNOW") }
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; showDivider: false
+-            leadingIcon: "qrc:/qt/qml/OpenNOW/res/brand/opennow-mark.png"
++            leadingIcon: "qrc:/qt/qml/ModyNOW/res/brand/opennow-mark.png"
+             leadingIconWidth: DesktopTokens.px(30)
+-            title: "OpenNOW " + String(ShellStore.updaterState.currentVersion || qsTr("unknown"))
++            title: "ModyNOW " + String(ShellStore.updaterState.currentVersion || qsTr("unknown"))
+             description: String(ShellStore.updaterState.message || ShellStore.updaterState.status || qsTr("idle"))
+             DesktopSettingsButton {
+                 objectName: "aboutOpenUpdates"
+@@ -52,7 +52,7 @@ Column {
+         DesktopSettingsSection { text: qsTr("LEGAL") }
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "info"; title: qsTr("Independent client")
+-            description: qsTr("OpenNOW is not affiliated with, endorsed by or supported by NVIDIA. GeForce NOW is a trademark of NVIDIA Corporation. You bring your own account and subscription.")
++            description: qsTr("ModyNOW is not affiliated with, endorsed by or supported by NVIDIA. GeForce NOW is a trademark of NVIDIA Corporation. You bring your own account and subscription.")
+             showDivider: false
+         }
+     }
+@@ -65,7 +65,7 @@ Column {
+             description: ShellStore.onboardingReplayError || (ShellStore.activeSession || ShellStore.streamBusy
+                 || ["idle", "error"].indexOf(ShellStore.streamState) < 0
+                 ? qsTr("End your streaming session before replaying setup.")
+-                : qsTr("Restart OpenNOW and walk through setup again. Your preferences are kept."))
++                : qsTr("Restart ModyNOW and walk through setup again. Your preferences are kept."))
+             showDivider: false
+             DesktopSettingsButton {
+                 objectName: "replayOnboardingButton"
+@@ -80,7 +80,7 @@ Column {
+         width: parent.width; paperStyle: true
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "sliders"; title: qsTr("Reset all settings")
+-            description: page.confirmReset ? qsTr("This resets all OpenNOW preferences. Continue?") : qsTr("Restore OpenNOW preferences to their defaults")
++            description: page.confirmReset ? qsTr("This resets all ModyNOW preferences. Continue?") : qsTr("Restore ModyNOW preferences to their defaults")
+             showDivider: false
+             DesktopSettingsButton { visible: page.confirmReset; text: qsTr("Cancel"); onClicked: page.confirmReset = false }
+             DesktopSettingsButton { text: page.confirmReset ? qsTr("Confirm reset") : qsTr("Reset"); danger: true; onClicked: { if (page.confirmReset) { ShellStore.resetSettings(); page.confirmReset = false } else page.confirmReset = true } }
+@@ -116,7 +116,7 @@ Column {
+         contentItem: Text {
+             id: replayCopy
+             width: replayConfirmation.contentWidth
+-            text: qsTr("OpenNOW will restart to show the introduction and setup steps. Your saved preferences and account will not be reset.")
++            text: qsTr("ModyNOW will restart to show the introduction and setup steps. Your saved preferences and account will not be reset.")
+             color: Theme.textMuted
+             font.family: Theme.bodyFont
+             font.pixelSize: DesktopTokens.bodySize
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAccountPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAccountPage.qml
+index 9c3bc75..83ec9b7 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAccountPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAccountPage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAudioPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAudioPage.qml
+index 0e6eb23..e2d3cad 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAudioPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsAudioPage.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: page
+@@ -85,7 +85,7 @@ DesktopSettingsPanel {
+     DesktopSettingsRow {
+         width: parent.width; paperStyle: true; glyph: "wave"
+         title: qsTr("Mute when out of focus")
+-        description: qsTr("Silence stream audio while using another app. Audio returns when you switch back to OpenNOW.")
++        description: qsTr("Silence stream audio while using another app. Audio returns when you switch back to ModyNOW.")
+         DesktopSettingsToggle {
+             objectName: "muteWhenOutOfFocusToggle"
+             checked: page.settingsScreen.valueSetting("muteWhenOutOfFocus", false) === true
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsConsolePage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsConsolePage.qml
+index f2f9ba0..eae3364 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsConsolePage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsConsolePage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+@@ -23,7 +23,7 @@ Column {
+         DesktopSettingsSection { text: qsTr("STARTUP") }
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "controller"; title: qsTr("Start in console mode")
+-            description: qsTr("Remember this choice for the next time OpenNOW launches"); showDivider: false
++            description: qsTr("Remember this choice for the next time ModyNOW launches"); showDivider: false
+             DesktopSettingsToggle { checked: page.settingsScreen.boolSetting("launchInConsoleMode",false); onValueChangedByUser: value => page.settingsScreen.setSetting("launchInConsoleMode",value) }
+         }
+     }
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControllersPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControllersPage.qml
+index ab54fc0..6ccaf32 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControllersPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControllersPage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: controlsRoot
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControlsPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControlsPage.qml
+index f28edb2..d882bb8 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControlsPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsControlsPage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: controlsRoot
+@@ -38,7 +38,7 @@ Column {
+         DesktopSettingsRow {
+             visible: Qt.platform.os === "osx"
+             width: parent.width; paperStyle: true; glyph: "mouse"; title: qsTr("Pointer lock")
+-            description: qsTr("Capture the mouse for unrestricted movement. Temporarily released for menus and when OpenNOW loses focus.")
++            description: qsTr("Capture the mouse for unrestricted movement. Temporarily released for menus and when ModyNOW loses focus.")
+             DesktopSettingsToggle {
+                 objectName: "macPointerLockToggle"
+                 checked: controlsRoot.settingsScreen.boolSetting("macPointerLockEnabled", true)
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsInterfacePage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsInterfacePage.qml
+index 148c7e3..f231643 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsInterfacePage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsInterfacePage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: page
+@@ -31,7 +31,7 @@ DesktopSettingsPanel {
+     DesktopSettingsRow {
+         objectName: "confirmQuitWhenIdleRow"
+         width: parent.width; paperStyle: true; glyph: "close"; title: qsTr("Confirm before quitting")
+-        description: qsTr("Ask before closing OpenNOW from the title bar · active sessions always ask"); showDivider: false
++        description: qsTr("Ask before closing ModyNOW from the title bar · active sessions always ask"); showDivider: false
+         DesktopSettingsToggle { checked: page.settingsScreen.boolSetting("confirmQuitWhenIdle",true); onValueChangedByUser: value => page.settingsScreen.setSetting("confirmQuitWhenIdle",value) }
+     }
+ }
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsLookPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsLookPage.qml
+index e346f49..eb209ee 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsLookPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsLookPage.qml
+@@ -2,7 +2,7 @@ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+ import QtQuick.Dialogs
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsNetworkPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsNetworkPage.qml
+index 4a89b8d..d1a2f53 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsNetworkPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsNetworkPage.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+@@ -65,7 +65,7 @@ Column {
+             objectName: "suppressAwdlWhileStreamingRow"
+             width: parent.width; paperStyle: true; glyph: "globe"
+             title: qsTr("Suppress AWDL while streaming")
+-            description: qsTr("May reduce Wi-Fi latency spikes. Temporarily interrupts AirDrop, AirPlay, Sidecar, Universal Control and other Continuity features for all users while a stream is active. AWDL is restored when the stream ends or OpenNOW disconnects.")
++            description: qsTr("May reduce Wi-Fi latency spikes. Temporarily interrupts AirDrop, AirPlay, Sidecar, Universal Control and other Continuity features for all users while a stream is active. AWDL is restored when the stream ends or ModyNOW disconnects.")
+             DesktopSettingsToggle {
+                 objectName: "suppressAwdlWhileStreamingToggle"
+                 enabled: !page.awdlController.busy
+@@ -104,7 +104,7 @@ Column {
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "info"
+             title: qsTr("Administrator authorization")
+-            description: qsTr("Installing or removing the helper requires administrator approval once. Only install it if you trust this copy of OpenNOW. Ad-hoc signing does not verify the publisher.")
++            description: qsTr("Installing or removing the helper requires administrator approval once. Only install it if you trust this copy of ModyNOW. Ad-hoc signing does not verify the publisher.")
+             showDivider: false
+         }
+         DesktopSettingsRow {
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsProfilePage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsProfilePage.qml
+index 2c49243..39f0ec0 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsProfilePage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsProfilePage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: profilePanel
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsRecordingPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsRecordingPage.qml
+index 6c8b7e0..e130a09 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsRecordingPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsRecordingPage.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+@@ -18,7 +18,7 @@ Column {
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "folder"
+             title: qsTr("Save location")
+-            description: ShellStore.mediaRootPath ? ShellStore.mediaRootPath + "/Recordings" : qsTr("Pictures/OpenNOW/Recordings")
++            description: ShellStore.mediaRootPath ? ShellStore.mediaRootPath + "/Recordings" : qsTr("Pictures/ModyNOW/Recordings")
+             DesktopSettingsButton {
+                 objectName: "openRecordingsFolder"
+                 text: qsTr("Open folder")
+@@ -29,7 +29,7 @@ Column {
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "folder"
+             title: qsTr("Captures folder")
+-            description: ShellStore.mediaRootPath || qsTr("Pictures/OpenNOW")
++            description: ShellStore.mediaRootPath || qsTr("Pictures/ModyNOW")
+             showDivider: false
+             DesktopSettingsButton {
+                 objectName: "openCapturesFolder"
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsShortcutsPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsShortcutsPage.qml
+index 803232c..cd976fd 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsShortcutsPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsShortcutsPage.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: shortcutsPageRoot
+@@ -25,7 +25,7 @@ Column {
+         {h: qsTr("IN STREAM"), rows: [{l: qsTr("Session menu"), k: "Ctrl+G", locked: true}]},
+         {h: qsTr("APP"), rows: [{l: qsTr("Command palette"), k: "Ctrl  K"}, {l: qsTr("Search this page"), k: "/"},
+             {l: qsTr("Collapse or expand the sidebar"), k: "Ctrl  B"}, {l: qsTr("Switch to console mode"), k: "F10"},
+-            {l: qsTr("Settings"), k: "Ctrl  ,"}, {l: qsTr("Quit OpenNOW"), k: "Ctrl  Q"}]},
++            {l: qsTr("Settings"), k: "Ctrl  ,"}, {l: qsTr("Quit ModyNOW"), k: "Ctrl  Q"}]},
+         {h: qsTr("LIBRARY AND STORE"), rows: [{l: qsTr("Move through covers"), k: "Arrows"}, {l: qsTr("Play or resume"), k: "Enter"},
+             {l: qsTr("Game details"), k: "Space"}, {l: qsTr("Toggle favourite"), k: "F"}, {l: qsTr("Context menu"), k: "Shift  F10"}]},
+         {h: qsTr("GAMEPAD · CONSOLE MODE"), rows: [{l: qsTr("Select · back"), k: "A · B", gamepad: true},
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStatsPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStatsPage.qml
+index 934acef..d0b5f2e 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStatsPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStatsPage.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStoresPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStoresPage.qml
+index 2b84349..8804284 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStoresPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStoresPage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: page
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStreamPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStreamPage.qml
+index a97c593..3bc1ff1 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStreamPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsStreamPage.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: page
+@@ -67,8 +67,8 @@ Column {
+             width: parent.width
+             title: qsTr("Graphics processor")
+             description: GraphicsDevices.savedDeviceUnavailable
+-                ? qsTr("Saved GPU unavailable; using the first GPU that can hardware-decode. Changes apply after restarting OpenNOW.")
+-                : qsTr("Automatic uses the first GPU that can hardware-decode and lists each GPU's codecs. The same GPU decodes and displays. Changes apply after restarting OpenNOW.")
++                ? qsTr("Saved GPU unavailable; using the first GPU that can hardware-decode. Changes apply after restarting ModyNOW.")
++                : qsTr("Automatic uses the first GPU that can hardware-decode and lists each GPU's codecs. The same GPU decodes and displays. Changes apply after restarting ModyNOW.")
+             glyph: "monitor"
+             items: GraphicsDevices.choices
+             maximumColumns: 2
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsSubscriptionPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsSubscriptionPage.qml
+index e1067ec..3f7fe0f 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsSubscriptionPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsSubscriptionPage.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ DesktopSettingsPanel {
+     id: page
+diff --git a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsUpdatesPage.qml b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsUpdatesPage.qml
+index b327673..c13624e 100644
+--- a/opennow-qt/qml/desktop/settings/pages/DesktopSettingsUpdatesPage.qml
++++ b/opennow-qt/qml/desktop/settings/pages/DesktopSettingsUpdatesPage.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // Settings › Updates is the single home for every updater control. The
+ // status-bar chip and its panel drive the same ShellStore updater state.
+@@ -32,7 +32,7 @@ Column {
+                 Image {
+                     anchors.centerIn: parent
+                     width: DesktopTokens.px(38); height: DesktopTokens.px(22)
+-                    source: "qrc:/qt/qml/OpenNOW/res/brand/opennow-mark.png"
++                    source: "qrc:/qt/qml/ModyNOW/res/brand/opennow-mark.png"
+                     fillMode: Image.PreserveAspectFit
+                     smooth: true
+                 }
+@@ -70,7 +70,7 @@ Column {
+                 DesktopUpdateProgress { width: parent.width }
+                 Text {
+                     width: parent.width
+-                    text: ShellStore.updaterError || page.updater.message || qsTr("Check GitHub Releases for a newer OpenNOW build.")
++                    text: ShellStore.updaterError || page.updater.message || qsTr("Check GitHub Releases for a newer ModyNOW build.")
+                     textFormat: Text.PlainText
+                     color: Theme.label
+                     font.family: Theme.bodyFont
+@@ -137,7 +137,7 @@ Column {
+         DesktopSettingsSection { text: qsTr("PREFERENCES") }
+         DesktopSettingsRow {
+             width: parent.width; paperStyle: true; glyph: "arrows"; title: qsTr("Update channel")
+-            description: qsTr("Choose which releases OpenNOW checks")
++            description: qsTr("Choose which releases ModyNOW checks")
+             DesktopSettingsSegmented {
+                 options: [{label:qsTr("Stable"),value:"stable"},{label:qsTr("Nightly"),value:"nightly"}]
+                 objectName: "renewUpdateChannel"
+diff --git a/opennow-qt/qml/desktop/shell/DesktopAccountSwitcher.qml b/opennow-qt/qml/desktop/shell/DesktopAccountSwitcher.qml
+index 379ab07..3eb3f0a 100644
+--- a/opennow-qt/qml/desktop/shell/DesktopAccountSwitcher.qml
++++ b/opennow-qt/qml/desktop/shell/DesktopAccountSwitcher.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // Sidebar account popover: who is signed in, one-step switching to any other
+ // saved account, and the account actions. Every switch goes through
+diff --git a/opennow-qt/qml/desktop/shell/DesktopApp.qml b/opennow-qt/qml/desktop/shell/DesktopApp.qml
+index 505d295..8f294f2 100644
+--- a/opennow-qt/qml/desktop/shell/DesktopApp.qml
++++ b/opennow-qt/qml/desktop/shell/DesktopApp.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/shell/DesktopCommandPalette.qml b/opennow-qt/qml/desktop/shell/DesktopCommandPalette.qml
+index 00a8993..5b62307 100644
+--- a/opennow-qt/qml/desktop/shell/DesktopCommandPalette.qml
++++ b/opennow-qt/qml/desktop/shell/DesktopCommandPalette.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -26,7 +26,7 @@ FocusScope {
+     readonly property string searchStatus: {
+         if (!gamesQuery) return ""
+         if (!ShellStore.signedIn) return qsTr("Sign in to search games.")
+-        if (!ShellStore.ready) return qsTr("Game search is unavailable while OpenNOW reconnects.")
++        if (!ShellStore.ready) return qsTr("Game search is unavailable while ModyNOW reconnects.")
+         if (searchState === "waiting") return qsTr("Waiting to search… Press Enter to search now.")
+         if (searching) return qsTr("Searching GeForce NOW…")
+         if (searchState === "error") return searchError
+@@ -156,7 +156,7 @@ FocusScope {
+         { icon: "desktop-nav-library.svg", name: qsTr("Open Library"), detail: qsTr("Browse all games"), route: "library", key: "2" },
+         { icon: "desktop-nav-store.svg", name: qsTr("Open Store"), detail: qsTr("Discover games"), route: "store", key: "3" },
+         { icon: "desktop-nav-friends.svg", name: qsTr("Friends and party"), detail: qsTr("See who is online"), route: "friends", key: "4" },
+-        { icon: "desktop-nav-settings.svg", name: qsTr("Settings"), detail: qsTr("Configure OpenNOW"), route: "settings", key: "," },
++        { icon: "desktop-nav-settings.svg", name: qsTr("Settings"), detail: qsTr("Configure ModyNOW"), route: "settings", key: "," },
+         { icon: "desktop-sliders.svg", name: qsTr("Stream settings"), detail: qsTr("Resolution, frame rate and codec"), route: "settings-streaming", key: "" },
+         { icon: "desktop-info.svg", name: qsTr("Updates"), detail: root.updateDetail(), route: "settings-updates", key: "" },
+         { icon: "desktop-play-stroke.svg", name: qsTr("Start last game"), detail: qsTr("Resume your previous session"), route: "game-detail", key: "Enter" }
+@@ -168,9 +168,9 @@ FocusScope {
+         if (attention === "ready")
+             return qsTr("Install %1 and restart").arg(updater.downloadedVersion || updater.availableVersion || "")
+         if (attention === "downloading")
+-            return qsTr("Downloading OpenNOW %1").arg(updater.availableVersion || "")
++            return qsTr("Downloading ModyNOW %1").arg(updater.availableVersion || "")
+         if (attention === "available")
+-            return qsTr("OpenNOW %1 is available").arg(updater.availableVersion || "")
++            return qsTr("ModyNOW %1 is available").arg(updater.availableVersion || "")
+         return qsTr("Check for updates, channel and release notes")
+     }
+ 
+diff --git a/opennow-qt/qml/desktop/shell/DesktopShell.qml b/opennow-qt/qml/desktop/shell/DesktopShell.qml
+index 2d981a6..0f10221 100644
+--- a/opennow-qt/qml/desktop/shell/DesktopShell.qml
++++ b/opennow-qt/qml/desktop/shell/DesktopShell.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/shell/DesktopSidebar.qml b/opennow-qt/qml/desktop/shell/DesktopSidebar.qml
+index e82e368..09e76f8 100644
+--- a/opennow-qt/qml/desktop/shell/DesktopSidebar.qml
++++ b/opennow-qt/qml/desktop/shell/DesktopSidebar.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/store/DesktopStoreCard.qml b/opennow-qt/qml/desktop/store/DesktopStoreCard.qml
+index f0001be..84cb949 100644
+--- a/opennow-qt/qml/desktop/store/DesktopStoreCard.qml
++++ b/opennow-qt/qml/desktop/store/DesktopStoreCard.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/store/DesktopStoreChip.qml b/opennow-qt/qml/desktop/store/DesktopStoreChip.qml
+index 4f81da6..b1345b5 100644
+--- a/opennow-qt/qml/desktop/store/DesktopStoreChip.qml
++++ b/opennow-qt/qml/desktop/store/DesktopStoreChip.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ Button {
+     id: root
+diff --git a/opennow-qt/qml/desktop/store/DesktopStoreContent.qml b/opennow-qt/qml/desktop/store/DesktopStoreContent.qml
+index 64fae45..0c38eda 100644
+--- a/opennow-qt/qml/desktop/store/DesktopStoreContent.qml
++++ b/opennow-qt/qml/desktop/store/DesktopStoreContent.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/store/DesktopStoreShelf.qml b/opennow-qt/qml/desktop/store/DesktopStoreShelf.qml
+index bc2adc7..fc1ef07 100644
+--- a/opennow-qt/qml/desktop/store/DesktopStoreShelf.qml
++++ b/opennow-qt/qml/desktop/store/DesktopStoreShelf.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopInStreamMenu.qml b/opennow-qt/qml/desktop/stream/DesktopInStreamMenu.qml
+index c849d5c..abbbd17 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopInStreamMenu.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopInStreamMenu.qml
+@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopSessionStarting.qml b/opennow-qt/qml/desktop/stream/DesktopSessionStarting.qml
+index 52429fe..9153c43 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopSessionStarting.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopSessionStarting.qml
+@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
+ 
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamControllersPage.qml b/opennow-qt/qml/desktop/stream/DesktopStreamControllersPage.qml
+index be48b56..adec2c4 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamControllersPage.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamControllersPage.qml
+@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
+ 
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -983,7 +983,7 @@ FocusScope {
+             Text {
+                 visible: root.pads.length >= 4
+                 width: parent.width
+-                text: qsTr("OpenNOW reads up to four pads. A fifth pad is ignored until one disconnects.")
++                text: qsTr("ModyNOW reads up to four pads. A fifth pad is ignored until one disconnects.")
+                 color: DesktopTokens.textFaint
+                 font.family: DesktopTokens.bodyFont; font.pixelSize: 11; font.weight: Font.DemiBold
+                 wrapMode: Text.WordWrap
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamDrawerButton.qml b/opennow-qt/qml/desktop/stream/DesktopStreamDrawerButton.qml
+index e817c6c..1ada21e 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamDrawerButton.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamDrawerButton.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ AbstractButton {
+     id: control
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamEndNotice.qml b/opennow-qt/qml/desktop/stream/DesktopStreamEndNotice.qml
+index 3d1fcec..436adef 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamEndNotice.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamEndNotice.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamExitConfirm.qml b/opennow-qt/qml/desktop/stream/DesktopStreamExitConfirm.qml
+index 12c8a49..d1d00b5 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamExitConfirm.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamExitConfirm.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -21,7 +21,7 @@ FocusScope {
+     focus: opened
+     MotionProgress { id: reveal; shown: root.opened }
+     Accessible.role: Accessible.Dialog
+-    Accessible.name: root.quittingApplication ? qsTr("Quit OpenNOW confirmation")
++    Accessible.name: root.quittingApplication ? qsTr("Quit ModyNOW confirmation")
+         : root.switchingAccount ? qsTr("Switch account confirmation") : qsTr("End cloud session confirmation")
+ 
+     signal cancelRequested()
+@@ -60,7 +60,7 @@ FocusScope {
+             spacing: 0
+ 
+             Text {
+-                text: root.quittingApplication ? qsTr("QUIT OPENNOW")
++                text: root.quittingApplication ? qsTr("QUIT MODYNOW")
+                     : root.switchingAccount ? qsTr("END SESSION TO SWITCH") : qsTr("END SESSION")
+                 color: DesktopTokens.danger
+                 font.family: DesktopTokens.monoFont
+@@ -73,7 +73,7 @@ FocusScope {
+                 width: parent.width
+                 topPadding: 10
+                 elide: Text.ElideRight
+-                text: root.quittingApplication ? qsTr("Quit OpenNOW?")
++                text: root.quittingApplication ? qsTr("Quit ModyNOW?")
+                     : root.switchingAccount ? qsTr("Switch to %1?").arg(root.switchTargetName)
+                     : qsTr("End this cloud session?")
+                 color: root.onDarkTitle
+@@ -89,7 +89,7 @@ FocusScope {
+                 elide: Text.ElideRight
+                 maximumLineCount: 3
+                 text: root.quittingApplication && !root.endingSessionOnQuit
+-                    ? qsTr("OpenNOW will close and disconnect from any active cloud session.")
++                    ? qsTr("ModyNOW will close and disconnect from any active cloud session.")
+                     : root.switchingAccount
+                     ? (root.sessionTitle !== ""
+                         ? qsTr("%1 will close on the remote rig. This session cannot be resumed after it ends.").arg(root.sessionTitle)
+@@ -113,7 +113,7 @@ FocusScope {
+                     id: keepPlayingButton
+                     objectName: root.quittingApplication ? "quitConfirmKeepOpen"
+                         : root.switchingAccount ? "accountSwitchKeepPlaying" : "streamExitKeepPlaying"
+-                    text: root.quittingApplication ? qsTr("Keep OpenNOW open")
++                    text: root.quittingApplication ? qsTr("Keep ModyNOW open")
+                         : AppController.route === "inserting" ? qsTr("Keep waiting") : qsTr("Keep playing")
+                     shortcutText: qsTr("Esc")
+                     primary: true
+@@ -124,7 +124,7 @@ FocusScope {
+                     id: endButton
+                     objectName: root.quittingApplication ? "quitConfirmQuit"
+                         : root.switchingAccount ? "accountSwitchEndSession" : "streamExitEndSession"
+-                    text: root.quittingApplication ? qsTr("Quit OpenNOW")
++                    text: root.quittingApplication ? qsTr("Quit ModyNOW")
+                         : root.switchingAccount ? qsTr("End and switch") : qsTr("End session")
+                     shortcutText: qsTr("Enter")
+                     danger: true
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamOverlayHost.qml b/opennow-qt/qml/desktop/stream/DesktopStreamOverlayHost.qml
+index 883720a..dde7077 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamOverlayHost.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamOverlayHost.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamScreen.qml b/opennow-qt/qml/desktop/stream/DesktopStreamScreen.qml
+index d2a4a95..92ced3f 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamScreen.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamStats.qml b/opennow-qt/qml/desktop/stream/DesktopStreamStats.qml
+index f48a734..1ebc9c6 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamStats.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamStats.qml
+@@ -1,7 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Layouts
+-import OpenNOW
++import ModyNOW
+ 
+ Item {
+     id: root
+@@ -263,7 +263,7 @@ Item {
+         spacing: 6
+         Image {
+             anchors.verticalCenter: parent.verticalCenter
+-            source: "qrc:/qt/qml/OpenNOW/res/icons/desktop-clock.svg"
++            source: "qrc:/qt/qml/ModyNOW/res/icons/desktop-clock.svg"
+             width: 12; height: 12; sourceSize: Qt.size(24, 24)
+         }
+         Mono { text: root.elapsedText() }
+@@ -332,7 +332,7 @@ Item {
+                     Rectangle { visible: compactMetric.index > 0; width: 1; height: 14; anchors.verticalCenter: parent.verticalCenter; color: "#1AFFFFFF" }
+                     Row {
+                         spacing: 4
+-                        Image { visible: compactMetric.modelData.region === true; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 11; sourceSize: Qt.size(22, 22); source: "qrc:/qt/qml/OpenNOW/res/icons/stats-globe.svg" }
++                        Image { visible: compactMetric.modelData.region === true; anchors.verticalCenter: parent.verticalCenter; width: 11; height: 11; sourceSize: Qt.size(22, 22); source: "qrc:/qt/qml/ModyNOW/res/icons/stats-globe.svg" }
+                         Mono {
+                             id: compactValue
+                             objectName: compactMetric.modelData.socketReceive === true ? "compactSocketReceive" : ""
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamToast.qml b/opennow-qt/qml/desktop/stream/DesktopStreamToast.qml
+index a3d48b6..73cc227 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamToast.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamToast.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Shapes
+-import OpenNOW
++import ModyNOW
+ 
+ Rectangle {
+     id: root
+diff --git a/opennow-qt/qml/desktop/stream/DesktopStreamToasts.qml b/opennow-qt/qml/desktop/stream/DesktopStreamToasts.qml
+index c777174..979fc8b 100644
+--- a/opennow-qt/qml/desktop/stream/DesktopStreamToasts.qml
++++ b/opennow-qt/qml/desktop/stream/DesktopStreamToasts.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Column {
+     id: root
+diff --git a/opennow-qt/qml/desktop/updates/DesktopUpdateChip.qml b/opennow-qt/qml/desktop/updates/DesktopUpdateChip.qml
+index 8224bca..2a359c7 100644
+--- a/opennow-qt/qml/desktop/updates/DesktopUpdateChip.qml
++++ b/opennow-qt/qml/desktop/updates/DesktopUpdateChip.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // Header chip. Hidden while there is nothing to act on.
+ AbstractButton {
+diff --git a/opennow-qt/qml/desktop/updates/DesktopUpdateHeadline.qml b/opennow-qt/qml/desktop/updates/DesktopUpdateHeadline.qml
+index a2e1313..36a03e3 100644
+--- a/opennow-qt/qml/desktop/updates/DesktopUpdateHeadline.qml
++++ b/opennow-qt/qml/desktop/updates/DesktopUpdateHeadline.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ Text {
+     readonly property var updater: ShellStore.updaterState || ({})
+@@ -11,7 +11,7 @@ Text {
+         : attention === "error" ? (updater.status === "error" ? qsTr("Couldn't check for updates") : qsTr("Update failed"))
+         : updater.status === "checking" ? qsTr("Checking for updates")
+         : updater.status === "not-available" && updater.lastCheckedAt ? qsTr("You're up to date")
+-        : qsTr("OpenNOW updates")
++        : qsTr("ModyNOW updates")
+     color: Theme.label
+     font.family: Theme.displayFont
+     font.weight: Font.Black
+diff --git a/opennow-qt/qml/desktop/updates/DesktopUpdatePanel.qml b/opennow-qt/qml/desktop/updates/DesktopUpdatePanel.qml
+index 1cbed4b..c7d5e3e 100644
+--- a/opennow-qt/qml/desktop/updates/DesktopUpdatePanel.qml
++++ b/opennow-qt/qml/desktop/updates/DesktopUpdatePanel.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // Quick path from the header chip: what changed and the one next action.
+ // Settings › Updates is the single home for channel, preferences and full notes.
+@@ -39,7 +39,7 @@ Popup {
+                 Image {
+                     anchors.centerIn: parent
+                     width: DesktopTokens.px(24); height: DesktopTokens.px(14)
+-                    source: "qrc:/qt/qml/OpenNOW/res/brand/opennow-mark.png"
++                    source: "qrc:/qt/qml/ModyNOW/res/brand/opennow-mark.png"
+                     fillMode: Image.PreserveAspectFit
+                     smooth: true
+                 }
+diff --git a/opennow-qt/qml/desktop/updates/DesktopUpdatePrimaryAction.qml b/opennow-qt/qml/desktop/updates/DesktopUpdatePrimaryAction.qml
+index 6660c3d..00e33db 100644
+--- a/opennow-qt/qml/desktop/updates/DesktopUpdatePrimaryAction.qml
++++ b/opennow-qt/qml/desktop/updates/DesktopUpdatePrimaryAction.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ // The next updater action, shared by Settings › Updates and the status-bar
+ // panel. Installing always goes through the Qt confirmation below.
+@@ -57,7 +57,7 @@ DesktopSettingsButton {
+         onAccepted: ShellStore.installUpdate(true)
+         contentItem: Label {
+             wrapMode: Text.WordWrap
+-            text: qsTr("OpenNOW will prepare the verified update, close, replace this installation, and restart. Continue?")
++            text: qsTr("ModyNOW will prepare the verified update, close, replace this installation, and restart. Continue?")
+         }
+     }
+ }
+diff --git a/opennow-qt/qml/desktop/updates/DesktopUpdateProgress.qml b/opennow-qt/qml/desktop/updates/DesktopUpdateProgress.qml
+index e0e9ea4..20e82bc 100644
+--- a/opennow-qt/qml/desktop/updates/DesktopUpdateProgress.qml
++++ b/opennow-qt/qml/desktop/updates/DesktopUpdateProgress.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ // Determinate when the core reports received bytes, indeterminate otherwise.
+ Item {
+diff --git a/opennow-qt/qml/overlays/ConsoleFriendsOverlay.qml b/opennow-qt/qml/overlays/ConsoleFriendsOverlay.qml
+index 8474873..c60173a 100644
+--- a/opennow-qt/qml/overlays/ConsoleFriendsOverlay.qml
++++ b/opennow-qt/qml/overlays/ConsoleFriendsOverlay.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/ConsoleQueueAd.qml b/opennow-qt/qml/overlays/ConsoleQueueAd.qml
+index 1163ad1..0701320 100644
+--- a/opennow-qt/qml/overlays/ConsoleQueueAd.qml
++++ b/opennow-qt/qml/overlays/ConsoleQueueAd.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtMultimedia
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/ConsoleSessionConflict.qml b/opennow-qt/qml/overlays/ConsoleSessionConflict.qml
+index 41334fd..e2bc513 100644
+--- a/opennow-qt/qml/overlays/ConsoleSessionConflict.qml
++++ b/opennow-qt/qml/overlays/ConsoleSessionConflict.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -37,7 +37,7 @@ FocusScope {
+         headline: root.runningTitle ? qsTr("Return to %1?").arg(root.runningTitle) : qsTr("Return to your game?")
+         detail: ShellStore.lastError !== "" && ShellStore.lastError === ShellStore.streamMessage
+             ? ShellStore.streamMessage
+-            : qsTr("OpenNOW found another session on your NVIDIA account. Ending it closes the game, and unsaved progress may be lost.")
++            : qsTr("ModyNOW found another session on your NVIDIA account. Ending it closes the game, and unsaved progress may be lost.")
+         copyWidth: 860
+         detailWidth: 780
+ 
+diff --git a/opennow-qt/qml/overlays/ConsoleSessionReport.qml b/opennow-qt/qml/overlays/ConsoleSessionReport.qml
+index 29e9f9a..a858568 100644
+--- a/opennow-qt/qml/overlays/ConsoleSessionReport.qml
++++ b/opennow-qt/qml/overlays/ConsoleSessionReport.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/ConsoleStreamEndNotice.qml b/opennow-qt/qml/overlays/ConsoleStreamEndNotice.qml
+index 70b3683..e1319f5 100644
+--- a/opennow-qt/qml/overlays/ConsoleStreamEndNotice.qml
++++ b/opennow-qt/qml/overlays/ConsoleStreamEndNotice.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/FriendsOverlay.qml b/opennow-qt/qml/overlays/FriendsOverlay.qml
+index 53842f2..ba30966 100644
+--- a/opennow-qt/qml/overlays/FriendsOverlay.qml
++++ b/opennow-qt/qml/overlays/FriendsOverlay.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ GlassPanel {
+     id: root
+diff --git a/opennow-qt/qml/overlays/GuideOverlay.qml b/opennow-qt/qml/overlays/GuideOverlay.qml
+index dd2aeef..90a8027 100644
+--- a/opennow-qt/qml/overlays/GuideOverlay.qml
++++ b/opennow-qt/qml/overlays/GuideOverlay.qml
+@@ -2,7 +2,7 @@ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Effects
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -48,7 +48,7 @@ FocusScope {
+     anchors.fill: parent
+     focus: visible
+     Accessible.role: Accessible.Dialog
+-    Accessible.name: qsTr("OpenNOW session guide")
++    Accessible.name: qsTr("ModyNOW session guide")
+ 
+     function shortcutHint(key, fallback) {
+         const value = ShellStore.settings[key] ?? fallback
+@@ -545,7 +545,7 @@ FocusScope {
+                             captionColor: ShellStore.microphoneEnabled ? Theme.mint
+                                 : ShellStore.microphoneState === "muted" ? Theme.yellow : Theme.textMuted
+                             enabled: ShellStore.microphoneCanToggle
+-                            glyphIcon: Component { SvgIcon { icon: ShellStore.microphoneEnabled ? "qrc:/qt/qml/OpenNOW/res/icons/desktop-mic.svg" : "qrc:/qt/qml/OpenNOW/res/icons/desktop-mic-off.svg" } }
++                            glyphIcon: Component { SvgIcon { icon: ShellStore.microphoneEnabled ? "qrc:/qt/qml/ModyNOW/res/icons/desktop-mic.svg" : "qrc:/qt/qml/ModyNOW/res/icons/desktop-mic-off.svg" } }
+                             KeyNavigation.up: resumeButton
+                             KeyNavigation.left: recordTile
+                             KeyNavigation.down: antiAfkTile
+@@ -582,7 +582,7 @@ FocusScope {
+                             text: qsTr("Fullscreen")
+                             caption: root.fullscreen ? qsTr("On") : qsTr("Off")
+                             captionColor: root.fullscreen ? Theme.mint : Theme.textMuted
+-                            glyphIcon: Component { SvgIcon { icon: root.fullscreen ? "qrc:/qt/qml/OpenNOW/res/icons/desktop-collapse.svg" : "qrc:/qt/qml/OpenNOW/res/icons/desktop-expand.svg" } }
++                            glyphIcon: Component { SvgIcon { icon: root.fullscreen ? "qrc:/qt/qml/ModyNOW/res/icons/desktop-collapse.svg" : "qrc:/qt/qml/ModyNOW/res/icons/desktop-expand.svg" } }
+                             KeyNavigation.up: recordTile
+                             KeyNavigation.left: statsTile
+                             KeyNavigation.right: antiAfkTile
+@@ -595,7 +595,7 @@ FocusScope {
+                             text: qsTr("Anti-AFK")
+                             caption: ShellStore.antiAfkEnabled ? qsTr("On") : qsTr("Off")
+                             captionColor: ShellStore.antiAfkEnabled ? Theme.mint : Theme.textMuted
+-                            glyphIcon: Component { SvgIcon { icon: "qrc:/qt/qml/OpenNOW/res/icons/desktop-clock.svg" } }
++                            glyphIcon: Component { SvgIcon { icon: "qrc:/qt/qml/ModyNOW/res/icons/desktop-clock.svg" } }
+                             KeyNavigation.up: microphoneTile
+                             KeyNavigation.left: fullscreenTile
+                             KeyNavigation.down: controllersRow
+@@ -720,7 +720,7 @@ FocusScope {
+                         lineHeightMode: Text.FixedHeight
+                         lineHeight: 25
+                         text: root.panelPage === "guide-controls"
+-                            ? qsTr("OpenNOW forwards up to four controllers to the game. Connect or wake one and it joins the next free slot.")
++                            ? qsTr("ModyNOW forwards up to four controllers to the game. Connect or wake one and it joins the next free slot.")
+                             : glyphs.keyboard ? qsTr("Your current keyboard bindings for stream controls. Change them in Settings, outside the session.")
+                             : qsTr("Keyboard bindings for stream controls, for reference only. On a controller, use the actions in this guide. Change bindings in Settings, outside the session.")
+                         color: Theme.textMuted
+@@ -786,7 +786,7 @@ FocusScope {
+                                     width: parent.width
+                                     elide: Text.ElideRight
+                                     text: !slotCard.controller ? qsTr("Connect or press a button to join")
+-                                        : slotCard.index === 0 ? qsTr("Player 1 · Guide button opens OpenNOW")
++                                        : slotCard.index === 0 ? qsTr("Player 1 · Guide button opens ModyNOW")
+                                         : qsTr("Player %1").arg(slotCard.index + 1)
+                                     color: Theme.textMuted
+                                     font.family: Theme.bodyFont; font.pixelSize: 15; font.weight: Font.Bold
+diff --git a/opennow-qt/qml/overlays/OverlayHost.qml b/opennow-qt/qml/overlays/OverlayHost.qml
+index 9328030..8bc2255 100644
+--- a/opennow-qt/qml/overlays/OverlayHost.qml
++++ b/opennow-qt/qml/overlays/OverlayHost.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/QueueAdOverlay.qml b/opennow-qt/qml/overlays/QueueAdOverlay.qml
+index 5111e45..7dba1ef 100644
+--- a/opennow-qt/qml/overlays/QueueAdOverlay.qml
++++ b/opennow-qt/qml/overlays/QueueAdOverlay.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtMultimedia
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/QuickSettingsOverlay.qml b/opennow-qt/qml/overlays/QuickSettingsOverlay.qml
+index 0b37826..2b30bab 100644
+--- a/opennow-qt/qml/overlays/QuickSettingsOverlay.qml
++++ b/opennow-qt/qml/overlays/QuickSettingsOverlay.qml
+@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
+ 
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/overlays/SessionConflictOverlay.qml b/opennow-qt/qml/overlays/SessionConflictOverlay.qml
+index 6a875fc..8b45995 100644
+--- a/opennow-qt/qml/overlays/SessionConflictOverlay.qml
++++ b/opennow-qt/qml/overlays/SessionConflictOverlay.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -13,7 +13,7 @@ FocusScope {
+     function sessionDescription() {
+         const session = ShellStore.conflictSession
+         if (!session)
+-            return qsTr("OpenNOW found another session on your NVIDIA account.")
++            return qsTr("ModyNOW found another session on your NVIDIA account.")
+         const title = ShellStore.sessionGameTitle(session)
+         return title ? qsTr("Still running: %1").arg(title)
+                      : qsTr("A game is still running on your GeForce NOW account.")
+diff --git a/opennow-qt/qml/overlays/SessionReportOverlay.qml b/opennow-qt/qml/overlays/SessionReportOverlay.qml
+index 1db3615..779c40a 100644
+--- a/opennow-qt/qml/overlays/SessionReportOverlay.qml
++++ b/opennow-qt/qml/overlays/SessionReportOverlay.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/DiagnosticsScreen.qml b/opennow-qt/qml/screens/DiagnosticsScreen.qml
+index 67e1a56..4a39152 100644
+--- a/opennow-qt/qml/screens/DiagnosticsScreen.qml
++++ b/opennow-qt/qml/screens/DiagnosticsScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/FeedbackScreen.qml b/opennow-qt/qml/screens/FeedbackScreen.qml
+index 3f798d8..0c8d753 100644
+--- a/opennow-qt/qml/screens/FeedbackScreen.qml
++++ b/opennow-qt/qml/screens/FeedbackScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -86,7 +86,7 @@ FocusScope {
+                 id: messageField; y: 180; width: parent.width
+                 height: parent.height - y - (root.bugMode ? 188 : 104)
+                 padding: 22
+-                placeholderText: root.bugMode ? qsTr("What happened, what did you expect, and how can we reproduce it? (40–12,000 characters)") : qsTr("Tell us what would make OpenNOW better…")
++                placeholderText: root.bugMode ? qsTr("What happened, what did you expect, and how can we reproduce it? (40–12,000 characters)") : qsTr("Tell us what would make ModyNOW better…")
+                 color: Theme.label; placeholderTextColor: Theme.textMuted; wrapMode: TextEdit.Wrap
+                 font.family: Theme.bodyFont; font.pixelSize: 18; selectByMouse: true
+                 KeyNavigation.priority: KeyNavigation.AfterItem
+diff --git a/opennow-qt/qml/screens/GameAccountsScreen.qml b/opennow-qt/qml/screens/GameAccountsScreen.qml
+index df2d216..5e21065 100644
+--- a/opennow-qt/qml/screens/GameAccountsScreen.qml
++++ b/opennow-qt/qml/screens/GameAccountsScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -106,7 +106,7 @@ FocusScope {
+             id: accountHeader
+             x: 40; y: 40; width: parent.width - 80; spacing: 12
+             Text { width: parent.width; text: root.selectedAccount ? root.selectedAccount.label : qsTr("Game accounts"); color: Theme.label; font.family: Theme.displayFont; font.pixelSize: 32; font.weight: Font.Black; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+-            Text { width: parent.width; text: ShellStore.gameAccountMessage || (root.selectedAccount && root.selectedAccount.isConnected ? qsTr("Your linked library is managed by NVIDIA.") : qsTr("Connect this store in your browser, then return to OpenNOW.")); color: Theme.textMuted; font.family: Theme.bodyFont; font.pixelSize: 17; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; lineHeight: 1.2 }
++            Text { width: parent.width; text: ShellStore.gameAccountMessage || (root.selectedAccount && root.selectedAccount.isConnected ? qsTr("Your linked library is managed by NVIDIA.") : qsTr("Connect this store in your browser, then return to ModyNOW.")); color: Theme.textMuted; font.family: Theme.bodyFont; font.pixelSize: 17; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+         }
+         ConsoleActionColumn {
+             id: accountActions
+diff --git a/opennow-qt/qml/screens/GameDetailScreen.qml b/opennow-qt/qml/screens/GameDetailScreen.qml
+index 6d0ffe6..55155cf 100644
+--- a/opennow-qt/qml/screens/GameDetailScreen.qml
++++ b/opennow-qt/qml/screens/GameDetailScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/HomeScreen.qml b/opennow-qt/qml/screens/HomeScreen.qml
+index de45cec..6ea0707 100644
+--- a/opennow-qt/qml/screens/HomeScreen.qml
++++ b/opennow-qt/qml/screens/HomeScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Window
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/InsertingScreen.qml b/opennow-qt/qml/screens/InsertingScreen.qml
+index 04d4b0c..d613ddd 100644
+--- a/opennow-qt/qml/screens/InsertingScreen.qml
++++ b/opennow-qt/qml/screens/InsertingScreen.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/JoiningScreen.qml b/opennow-qt/qml/screens/JoiningScreen.qml
+index cb6edb5..b10bba2 100644
+--- a/opennow-qt/qml/screens/JoiningScreen.qml
++++ b/opennow-qt/qml/screens/JoiningScreen.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -20,8 +20,8 @@ FocusScope {
+         eyebrow: qsTr("Local co-op")
+         headline: root.playerTwoReady ? qsTr("Player two is ready") : qsTr("Bring player two online")
+         detail: root.playerTwoReady
+-            ? qsTr("Both controllers will be sent with distinct player slots. The Guide button remains reserved for the OpenNOW overlay.")
+-            : qsTr("OpenNOW forwards up to four standard controllers directly to the active GeForce NOW session. Connect a second controller, then return to the game.")
++            ? qsTr("Both controllers will be sent with distinct player slots. The Guide button remains reserved for the ModyNOW overlay.")
++            : qsTr("ModyNOW forwards up to four standard controllers directly to the active GeForce NOW session. Connect a second controller, then return to the game.")
+ 
+         actions: [
+             LaunchStage.LaunchAction {
+diff --git a/opennow-qt/qml/screens/LibraryScreen.qml b/opennow-qt/qml/screens/LibraryScreen.qml
+index 9f158ac..3a17c9a 100644
+--- a/opennow-qt/qml/screens/LibraryScreen.qml
++++ b/opennow-qt/qml/screens/LibraryScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -220,7 +220,7 @@ FocusScope {
+         Image {
+             x: 76; anchors.verticalCenter: parent.verticalCenter
+             width: 20; height: 20
+-            source: "qrc:/qt/qml/OpenNOW/res/icons/desktop-search" + (Theme.lightMode ? "-on-light" : "") + ".svg"
++            source: "qrc:/qt/qml/ModyNOW/res/icons/desktop-search" + (Theme.lightMode ? "-on-light" : "") + ".svg"
+             sourceSize: Qt.size(44, 44)
+         }
+     }
+@@ -257,7 +257,7 @@ FocusScope {
+                 Image {
+                     anchors.verticalCenter: parent.verticalCenter
+                     width: 22; height: 22
+-                    source: "qrc:/qt/qml/OpenNOW/res/icons/desktop-sliders" + (Theme.lightMode ? "-on-light" : "") + ".svg"
++                    source: "qrc:/qt/qml/ModyNOW/res/icons/desktop-sliders" + (Theme.lightMode ? "-on-light" : "") + ".svg"
+                     sourceSize: Qt.size(44, 44)
+                 }
+                 Text {
+diff --git a/opennow-qt/qml/screens/MediaScreen.qml b/opennow-qt/qml/screens/MediaScreen.qml
+index be23d6a..c7f760d 100644
+--- a/opennow-qt/qml/screens/MediaScreen.qml
++++ b/opennow-qt/qml/screens/MediaScreen.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Dialogs
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/PersistentStorageScreen.qml b/opennow-qt/qml/screens/PersistentStorageScreen.qml
+index 1d736bb..d2a1660 100644
+--- a/opennow-qt/qml/screens/PersistentStorageScreen.qml
++++ b/opennow-qt/qml/screens/PersistentStorageScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/ProfilePinScreen.qml b/opennow-qt/qml/screens/ProfilePinScreen.qml
+index 16e8426..acfc53a 100644
+--- a/opennow-qt/qml/screens/ProfilePinScreen.qml
++++ b/opennow-qt/qml/screens/ProfilePinScreen.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/SettingsScreen.qml b/opennow-qt/qml/screens/SettingsScreen.qml
+index 74e1823..438e5b7 100644
+--- a/opennow-qt/qml/screens/SettingsScreen.qml
++++ b/opennow-qt/qml/screens/SettingsScreen.qml
+@@ -1,7 +1,7 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Dialogs
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -197,7 +197,7 @@ FocusScope {
+         const settings = ShellStore.settings || ({})
+         if (root.selectedSection === 0) {
+             const user = ShellStore.authSession && ShellStore.authSession.user ? ShellStore.authSession.user : ({})
+-            const accountName = String(user.displayName || qsTr("OpenNOW profile"))
++            const accountName = String(user.displayName || qsTr("ModyNOW profile"))
+             const membership = ShellStore.subscription && ShellStore.subscription.membershipTier
+                 ? String(ShellStore.subscription.membershipTier) : String(user.membershipTier || "—")
+             return [
+@@ -269,8 +269,8 @@ FocusScope {
+             return [
+                 ...(GraphicsDevices.selectorVisible ? [choice(qsTr("Graphics processor"),
+                     GraphicsDevices.savedDeviceUnavailable
+-                        ? qsTr("Saved GPU unavailable; using the first GPU that can hardware-decode. Changes apply after restarting OpenNOW.")
+-                        : qsTr("Automatic uses the first GPU that can hardware-decode and lists each GPU's codecs. The same GPU decodes and displays. Changes apply after restarting OpenNOW."),
++                        ? qsTr("Saved GPU unavailable; using the first GPU that can hardware-decode. Changes apply after restarting ModyNOW.")
++                        : qsTr("Automatic uses the first GPU that can hardware-decode and lists each GPU's codecs. The same GPU decodes and displays. Changes apply after restarting ModyNOW."),
+                     "windowsGpuDeviceId", GraphicsDevices.choices.map(item => item.value),
+                     GraphicsDevices.choices.map(item => item.detail ? item.label + " — " + item.detail : item.label), "dropdown",
+                     GraphicsDevices.choices.filter(item => item.disabled).map(item => item.value))] : []),
+@@ -384,7 +384,7 @@ FocusScope {
+                 {t:qsTr("Resolution, frame rate and quality"), d:qsTr("Capture follows the incoming stream resolution, frame rate and quality."), v:qsTr("Stream settings"), action:"stream-settings"},
+                 {t:qsTr("Source-quality capture"), d:qsTr("Independent downscaling needs re-encoding, unavailable in low-overhead mode."), info:true},
+                 {t:qsTr("Recording format"), d:qsTr("Source video and game audio in a Matroska (.mkv) file. No extra video encoder runs while you play."), v:"MKV", info:true},
+-                {t:qsTr("Save location"), d:ShellStore.mediaRootPath ? ShellStore.mediaRootPath + "/Recordings" : qsTr("Pictures/OpenNOW/Recordings"), v:qsTr("Open folder"), action:"recordings-folder"},
++                {t:qsTr("Save location"), d:ShellStore.mediaRootPath ? ShellStore.mediaRootPath + "/Recordings" : qsTr("Pictures/ModyNOW/Recordings"), v:qsTr("Open folder"), action:"recordings-folder"},
+                 toggle(qsTr("Enable replay buffer"), qsTr("Off by default. Enabling takes effect next session; disabling clears the buffer immediately."), "replayBufferEnabled"),
+                 {t:qsTr("Replay duration"), d:qsTr("Target clip length. Memory limits and source keyframes may shorten clips or require waiting for a new keyframe. Changes apply next session."), key:"replayBufferSeconds", v:qsTr("%1 seconds").arg(settings.replayBufferSeconds || 30), values:[15,30,60,120], labels:[15,30,60,120].map(value => qsTr("%1 seconds").arg(value))},
+                 {t:qsTr("Replay memory limit"), d:qsTr("Maximum memory for buffered media. Higher stream bitrates fill it sooner. Changes take effect next session."), key:"replayBufferMemoryMiB", v:qsTr("%1 MiB").arg(settings.replayBufferMemoryMiB || 256), values:[64,128,256,512], labels:[64,128,256,512].map(value => qsTr("%1 MiB").arg(value))},
+@@ -398,7 +398,7 @@ FocusScope {
+             choice(qsTr("Microphone"), ShellStore.microphoneCaptureSupported ? ShellStore.microphoneDescription : qsTr("Microphone capture is unavailable in this build."),
+                 "microphoneMode", ["disabled", "voice-activity"], [qsTr("Disabled"), qsTr("Open microphone")], "segments",
+                 ShellStore.microphoneCaptureSupported ? [] : ["voice-activity"]),
+-            choice("Updates", qsTr("OpenNOW %1 · signed update feed").arg(ShellStore.updaterState.currentVersion || ""), "updateChannel", ["stable","nightly"], ["Stable","Nightly"], "segments"),
++            choice("Updates", qsTr("ModyNOW %1 · signed update feed").arg(ShellStore.updaterState.currentVersion || ""), "updateChannel", ["stable","nightly"], ["Stable","Nightly"], "segments"),
+             toggle(qsTr("Automatically check for updates"), qsTr("Check every six hours while no streaming session is active."), "autoCheckForUpdates"),
+             toggle(qsTr("Automatically download updates"), qsTr("Download verified updates while idle. Installation always requires your confirmation."), "autoDownloadUpdates"),
+             {t:"Reset all settings", d:"Keeps your account and My games", v:"Reset to defaults", action:"reset", danger:true}
+@@ -577,7 +577,7 @@ FocusScope {
+         if (root.selectedSection === 4)
+             return ShellStore.regions.length ? qsTr("%1 REGIONS DISCOVERED").arg(ShellStore.regions.length) : ""
+         if (root.selectedSection === 6)
+-            return ShellStore.updaterState.currentVersion ? qsTr("OPENNOW %1").arg(ShellStore.updaterState.currentVersion) : ""
++            return ShellStore.updaterState.currentVersion ? qsTr("MODYNOW %1").arg(ShellStore.updaterState.currentVersion) : ""
+         return ""
+     }
+ 
+@@ -635,7 +635,7 @@ FocusScope {
+ 
+     FileDialog {
+         id: streamerExecutableDialog
+-        title: qsTr("Select OpenNOW native streamer")
++        title: qsTr("Select ModyNOW native streamer")
+         fileMode: FileDialog.OpenFile
+         nameFilters: Qt.platform.os === "windows"
+             ? [qsTr("Applications (*.exe)"), qsTr("All files (*)")]
+@@ -783,7 +783,7 @@ FocusScope {
+                             Image {
+                                 anchors.centerIn: parent
+                                 width: sectionItem.modelData.icon === "settings-input.svg" ? 22 : 20; height: width
+-                                source: "qrc:/qt/qml/OpenNOW/res/icons/" + sectionItem.modelData.icon
++                                source: "qrc:/qt/qml/ModyNOW/res/icons/" + sectionItem.modelData.icon
+                                 sourceSize: Qt.size(width * 2, height * 2)
+                             }
+                         }
+@@ -920,7 +920,7 @@ FocusScope {
+         message: root.presentedWarningKind === "ten-bit"
+             ? qsTr("10-bit color may cause stuttering on some systems. If you notice stuttering, switch back to 8-bit.")
+             : root.presentedWarningKind === "sign-out"
+-            ? qsTr("OpenNOW removes the NVIDIA token from this PC. My games stay.")
++            ? qsTr("ModyNOW removes the NVIDIA token from this PC. My games stay.")
+             : qsTr("Every setting on this PC returns to its default. Your account and My games stay.")
+         detail: root.presentedWarningKind === "ten-bit" ? qsTr("Your choice is already saved. Closing this keeps it.") : ""
+         safeText: root.presentedWarningKind === "ten-bit" ? qsTr("Got it")
+diff --git a/opennow-qt/qml/screens/SignInScreen.qml b/opennow-qt/qml/screens/SignInScreen.qml
+index 528e848..ad54b9b 100644
+--- a/opennow-qt/qml/screens/SignInScreen.qml
++++ b/opennow-qt/qml/screens/SignInScreen.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -77,11 +77,11 @@ FocusScope {
+             width: parent.width
+             wrapMode: Text.WordWrap
+             text: root.connected
+-                  ? qsTr("Signed in as %1. Your NVIDIA password never passes through OpenNOW.").arg(ShellStore.authSession.user.displayName)
++                  ? qsTr("Signed in as %1. Your NVIDIA password never passes through ModyNOW.").arg(ShellStore.authSession.user.displayName)
+                   : ShellStore.providerDiscoveryDegraded
+                       ? ShellStore.providers.length ? qsTr("Provider discovery is unavailable. Known providers are shown.")
+                           : qsTr("No providers are available. Refresh to try again.")
+-                  : qsTr("OpenNOW connects to your GeForce NOW account without storing your NVIDIA password. Sign in from your phone, then come straight back to the controller.")
++                  : qsTr("ModyNOW connects to your GeForce NOW account without storing your NVIDIA password. Sign in from your phone, then come straight back to the controller.")
+             color: Qt.rgba(Theme.label.r, Theme.label.g, Theme.label.b, 0.76)
+             font.family: Theme.bodyFont
+             font.pixelSize: 21
+@@ -164,7 +164,7 @@ FocusScope {
+             Text {
+                 width: Math.min(640, loginControls.width) - 22
+                 text: ShellStore.authState === "error" ? ShellStore.authMessage
+-                      : ShellStore.authMessage || (ShellStore.ready ? qsTr("No password is entered in OpenNOW") : qsTr("Starting the secure OpenNOW core…"))
++                      : ShellStore.authMessage || (ShellStore.ready ? qsTr("No password is entered in ModyNOW") : qsTr("Starting the secure ModyNOW core…"))
+                 color: ShellStore.authState === "error" ? Theme.coral : Theme.textMuted
+                 elide: Text.ElideRight
+                 font.family: Theme.bodyFont
+@@ -246,7 +246,7 @@ FocusScope {
+         }
+     }
+ 
+-    AppChrome { anchors.fill: parent; title: qsTr("Welcome to OpenNOW"); currentRoute: "home"; bottomVisible: false }
++    AppChrome { anchors.fill: parent; title: qsTr("Welcome to ModyNOW"); currentRoute: "home"; bottomVisible: false }
+ 
+     ConsoleChoiceSheet {
+         id: providerSheet
+@@ -268,7 +268,7 @@ FocusScope {
+         opened: root.signOutOpen
+         eyebrow: qsTr("Sign out")
+         title: qsTr("Sign out of NVIDIA?")
+-        message: qsTr("OpenNOW removes the NVIDIA token from this PC. My games stay.")
++        message: qsTr("ModyNOW removes the NVIDIA token from this PC. My games stay.")
+         safeText: qsTr("Stay signed in")
+         actionText: qsTr("Sign out")
+         onSafeRequested: root.closeSignOut()
+diff --git a/opennow-qt/qml/screens/StoreScreen.qml b/opennow-qt/qml/screens/StoreScreen.qml
+index db7b903..6b2a6b0 100644
+--- a/opennow-qt/qml/screens/StoreScreen.qml
++++ b/opennow-qt/qml/screens/StoreScreen.qml
+@@ -1,5 +1,5 @@
+ import QtQuick
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+diff --git a/opennow-qt/qml/screens/StreamScreen.qml b/opennow-qt/qml/screens/StreamScreen.qml
+index 28f2d60..bac4061 100644
+--- a/opennow-qt/qml/screens/StreamScreen.qml
++++ b/opennow-qt/qml/screens/StreamScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -268,7 +268,7 @@ FocusScope {
+         headline: root.failed ? qsTr("That didn't work") : qsTr("Connecting to your game")
+         detail: root.failed
+             ? I18n.source(root.streamer.message || ShellStore.streamMessage || qsTr("Native media startup failed"), I18n.revision)
+-            : qsTr("Your rig is ready. OpenNOW is opening the media connection, and your game appears here as soon as the first video frame is ready.")
++            : qsTr("Your rig is ready. ModyNOW is opening the media connection, and your game appears here as soon as the first video frame is ready.")
+         railVisible: !root.failed
+         activeStep: 4
+         activeStepDetail: qsTr("Leaves this screen on the first decoded frame")
+diff --git a/opennow-qt/qml/screens/ThemeStoreScreen.qml b/opennow-qt/qml/screens/ThemeStoreScreen.qml
+index 6a0b834..8a4789b 100644
+--- a/opennow-qt/qml/screens/ThemeStoreScreen.qml
++++ b/opennow-qt/qml/screens/ThemeStoreScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -32,7 +32,7 @@ FocusScope {
+         if (!selectedTheme)
+             return
+         if (!ShellStore.ready) {
+-            statusMessage = qsTr("The OpenNOW core is still starting")
++            statusMessage = qsTr("The ModyNOW core is still starting")
+             return
+         }
+         ShellStore.applySetting("themePack", selectedTheme.id)
+@@ -297,7 +297,7 @@ FocusScope {
+                 Text {
+                     anchors.left: parent.left
+                     anchors.verticalCenter: parent.verticalCenter
+-                    text: root.statusMessage + qsTr("  ·  BUILT-IN OPENNOW PALETTES")
++                    text: root.statusMessage + qsTr("  ·  BUILT-IN MODYNOW PALETTES")
+                     color: Theme.textMuted
+                     font.family: Theme.monoFont
+                     font.pixelSize: 11
+diff --git a/opennow-qt/qml/screens/UpdateScreen.qml b/opennow-qt/qml/screens/UpdateScreen.qml
+index 005f7c1..fe652a8 100644
+--- a/opennow-qt/qml/screens/UpdateScreen.qml
++++ b/opennow-qt/qml/screens/UpdateScreen.qml
+@@ -1,6 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
+-import OpenNOW
++import ModyNOW
+ 
+ FocusScope {
+     id: root
+@@ -31,7 +31,7 @@ FocusScope {
+             }
+             Column {
+                 anchors.verticalCenter: parent.verticalCenter; spacing: 4
+-                Text { text: root.available ? qsTr("Update available") : qsTr("OpenNOW updates"); color: Theme.label; font.family: Theme.displayFont; font.pixelSize: 32; font.weight: Font.Black; font.letterSpacing: -0.3 }
++                Text { text: root.available ? qsTr("Update available") : qsTr("ModyNOW updates"); color: Theme.label; font.family: Theme.displayFont; font.pixelSize: 32; font.weight: Font.Black; font.letterSpacing: -0.3 }
+                 Text { text: qsTr("Installed version %1 · %2 channel").arg(root.state.currentVersion || qsTr("unknown")).arg(ShellStore.settings.updateChannel === "nightly" ? qsTr("Nightly") : qsTr("Stable")); color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 14; font.weight: Font.Bold; font.letterSpacing: 0.6 }
+             }
+         }
+@@ -41,7 +41,7 @@ FocusScope {
+             x: 56; width: parent.width - 112; spacing: 14
+             Text {
+                 width: parent.width; wrapMode: Text.WordWrap
+-                text: ShellStore.updaterError || root.state.message || qsTr("Check GitHub Releases for a newer OpenNOW build.")
++                text: ShellStore.updaterError || root.state.message || qsTr("Check GitHub Releases for a newer ModyNOW build.")
+                 color: Theme.label; font.family: Theme.bodyFont; font.pixelSize: 19; font.weight: Font.DemiBold; lineHeight: 1.25
+                 Accessible.role: Accessible.StaticText
+                 Accessible.name: text
+@@ -167,7 +167,7 @@ FocusScope {
+         danger: false
+         eyebrow: qsTr("Updates")
+         title: root.installText
+-        message: qsTr("OpenNOW will prepare the verified update, close, replace this installation, and restart. Continue?")
++        message: qsTr("ModyNOW will prepare the verified update, close, replace this installation, and restart. Continue?")
+         safeText: qsTr("Not now")
+         actionText: root.installText
+         safeButtonObjectName: "updateInstallCancel"
+diff --git a/opennow-qt/qml/state/ShellStore.qml b/opennow-qt/qml/state/ShellStore.qml
+index 812fe89..18c0913 100644
+--- a/opennow-qt/qml/state/ShellStore.qml
++++ b/opennow-qt/qml/state/ShellStore.qml
+@@ -197,7 +197,7 @@ QtObject {
+         const offset = clockSkewMs > 0
+             ? qsTr("Your computer's clock is %1 ahead of GeForce NOW.").arg(amount)
+             : qsTr("Your computer's clock is %1 behind GeForce NOW.").arg(amount)
+-        return offset + " " + qsTr("Signing in, your library and server list need the correct time. Turn on automatic date and time in your system settings, then restart OpenNOW.")
++        return offset + " " + qsTr("Signing in, your library and server list need the correct time. Turn on automatic date and time in your system settings, then restart ModyNOW.")
+     }
+     property int providerRetryAttempts: 0
+     property Timer providerRetryTimer: Timer {
+@@ -884,11 +884,11 @@ QtObject {
+         if (sessionPersistence === "local-file")
+             return qsTr("Your session tokens are saved unencrypted on disk because the OS keychain is unavailable. Anyone who can read this file can access your account.")
+         if (sessionPersistence === "unavailable")
+-            return qsTr("Your saved session could not be restored. Unlock your OS keychain and restart OpenNOW, or sign in again.")
++            return qsTr("Your saved session could not be restored. Unlock your OS keychain and restart ModyNOW, or sign in again.")
+         if (sessionPersistence === "memory-only")
+             return qsTr("This session is memory-only and will not last after you quit.")
+         if (sessionPersistence === "migration-pending")
+-            return qsTr("Secure account migration is pending. Unlock your system credential store and restart OpenNOW.")
++            return qsTr("Secure account migration is pending. Unlock your system credential store and restart ModyNOW.")
+         if (authWarnings.length > 0)
+             return qsTr("Account credential cleanup is pending. Your saved data has been retained for recovery.")
+         return ""
+@@ -1011,7 +1011,7 @@ QtObject {
+             // while a decoder/transport worker is still alive is unsafe.
+             root.sessionRecoveryPending = false
+             root.streamState = "error"
+-            root.streamMessage = qsTr("The previous native stream is still stopping. Retry after cleanup finishes, or restart OpenNOW.")
++            root.streamMessage = qsTr("The previous native stream is still stopping. Retry after cleanup finishes, or restart ModyNOW.")
+             root.lastError = root.streamMessage
+         }
+     }
+@@ -3004,7 +3004,7 @@ QtObject {
+             consoleScreenshotRequested()
+             return
+         }
+-        const title = selectedGame && selectedGame.title ? selectedGame.title : "OpenNOW"
++        const title = selectedGame && selectedGame.title ? selectedGame.title : "ModyNOW"
+         if (!AppController.captureStreamScreenshot(title))
+             acceptStreamScreenshot("")
+     }
+@@ -3185,7 +3185,7 @@ QtObject {
+         } else if (!streamReplayEnabled || !replayBufferRequested) {
+             mediaMessage = qsTr("Enable replay buffering in Recording settings before starting a session")
+         } else {
+-            const title = selectedGame && selectedGame.title ? selectedGame.title : "OpenNOW"
++            const title = selectedGame && selectedGame.title ? selectedGame.title : "ModyNOW"
+             mediaClipTargetRequestId = CoreClient.request("media.recording.target", {
+                 gameTitle: title + "-clip"
+             }, 5000)
+@@ -3223,7 +3223,7 @@ QtObject {
+                 || streamRecordingStopRequestId !== ""
+                 || (streamRecordingAttempt && (!streamRecordingAttempt.completed || streamRecordingAttempt.awaitingMedia)))
+             return
+-        const title = selectedGame && selectedGame.title ? selectedGame.title : "OpenNOW"
++        const title = selectedGame && selectedGame.title ? selectedGame.title : "ModyNOW"
+         mediaRecordingTargetSessionId = streamRecordingIntentSessionId
+         mediaRecordingTargetRequestId = CoreClient.request("media.recording.target", {
+             gameTitle: title
+@@ -4528,7 +4528,7 @@ QtObject {
+                 root.bugReportRequestId = ""
+                 root.reportingState = "sent"
+                 root.reportingMessage = result.queued
+-                    ? qsTr("The report service is unreachable. Your report will be sent the next time OpenNOW starts.")
++                    ? qsTr("The report service is unreachable. Your report will be sent the next time ModyNOW starts.")
+                     : result.reportId
+                     ? qsTr("Thanks — this bug has been sent to the developer. Reference %1").arg(result.reportId)
+                     : qsTr("Thanks — this bug has been sent to the developer.")
+diff --git a/opennow-qt/qml/state/account/AccountServicesState.qml b/opennow-qt/qml/state/account/AccountServicesState.qml
+index 0dd5eaa..2bd1761 100644
+--- a/opennow-qt/qml/state/account/AccountServicesState.qml
++++ b/opennow-qt/qml/state/account/AccountServicesState.qml
+@@ -137,7 +137,7 @@ QtObject {
+         if (regionPingBusy)
+             return
+         if (!ready) {
+-            regionPingMessage = qsTr("The OpenNOW core is not ready. Try again shortly.")
++            regionPingMessage = qsTr("The ModyNOW core is not ready. Try again shortly.")
+             return
+         }
+         if (!signedIn) {
+diff --git a/opennow-qt/qml/state/catalog/CatalogState.qml b/opennow-qt/qml/state/catalog/CatalogState.qml
+index 942f905..60bbb70 100644
+--- a/opennow-qt/qml/state/catalog/CatalogState.qml
++++ b/opennow-qt/qml/state/catalog/CatalogState.qml
+@@ -329,7 +329,7 @@ QtObject {
+             return false
+         collectionError = ""
+         if (!ready) {
+-            collectionError = qsTr("The OpenNOW core is not ready")
++            collectionError = qsTr("The ModyNOW core is not ready")
+             return false
+         }
+         pendingCollectionId = collectionId
+diff --git a/opennow-qt/qml/state/settings/SettingsState.qml b/opennow-qt/qml/state/settings/SettingsState.qml
+index fbb5449..42a477c 100644
+--- a/opennow-qt/qml/state/settings/SettingsState.qml
++++ b/opennow-qt/qml/state/settings/SettingsState.qml
+@@ -85,7 +85,7 @@ QtObject {
+         settings.webrtcCompatibilityMode, providerIdpId, providerCode])
+     readonly property string gameLanguageDescription: qsTr("Requested when the game supports it; some games require an in-game change. Applies to the next session.")
+     readonly property string keyboardLayoutDescription: qsTr("Physical key mapping requested from GeForce NOW. Applies to the next session.")
+-    readonly property string interfaceLanguageDescription: qsTr("OpenNOW interface only. Community translated through Crowdin.")
++    readonly property string interfaceLanguageDescription: qsTr("ModyNOW interface only. Community translated through Crowdin.")
+     readonly property string colorDescription: qsTr("Availability follows the current backend, codec and HDR output. Saved unsupported choices are preserved; launch validates the profile.")
+     readonly property bool softwareDecodeRequested: {
+         const backend = String(settings.nativeVideoBackend || "auto")
+@@ -217,12 +217,12 @@ QtObject {
+             for (const key of Object.keys(writes)) {
+                 if (!ownsConfirmedSetting(key) && key !== "gameCollections")
+                     reconcileSetting(key, writes[key].coupledKeys)
+-                settingWriteFinished(writes[key].token, null, qsTr("The OpenNOW core is not ready"))
++                settingWriteFinished(writes[key].token, null, qsTr("The ModyNOW core is not ready"))
+             }
+             for (const key of Object.keys(deferred)) {
+                 if (!ownsConfirmedSetting(key) && key !== "gameCollections")
+                     reconcileSetting(key, Object.keys(settingValues(key, deferred[key].value)).filter(changedKey => changedKey !== key))
+-                settingWriteFinished(deferred[key].token, null, qsTr("The OpenNOW core is not ready"))
++                settingWriteFinished(deferred[key].token, null, qsTr("The ModyNOW core is not ready"))
+             }
+         }
+     }
+@@ -562,7 +562,7 @@ QtObject {
+     }
+ 
+     // ---- Frame generation: levels, target FPS, display refresh and capability profiles ----
+-    // The shell window binds the refresh rate of the screen OpenNOW is on; a saved
++    // The shell window binds the refresh rate of the screen ModyNOW is on; a saved
+     // frameGenerationDisplayHz overrides it when detection is wrong or reports 0.
+     property real detectedDisplayHz: 0
+     property string frameGenerationGpu: ""
+@@ -834,7 +834,7 @@ QtObject {
+         switch (String((verdict.reasons || {})["2"] || "")) {
+         case "display":
+             return display > 0
+-                ? qsTr("Your %1 Hz display cannot show %2 FPS (2× of the %3 FPS stream). Lower the stream frame rate or move OpenNOW to a faster display.").arg(display).arg(source * 2).arg(source)
++                ? qsTr("Your %1 Hz display cannot show %2 FPS (2× of the %3 FPS stream). Lower the stream frame rate or move ModyNOW to a faster display.").arg(display).arg(source * 2).arg(source)
+                 : qsTr("Display refresh unknown. Set the override under Advanced.")
+         case "gpu":
+             return qsTr("Too slow on this GPU: %1 ms per source frame at 2×, budget %2 ms at %3 FPS.")
+@@ -882,7 +882,7 @@ QtObject {
+         const detected = Math.round(Number(detectedDisplayHz || 0))
+         const override = Number(settings.frameGenerationDisplayHz || 0)
+         if (override > 0)
+-            return qsTr("Override: %1 Hz (detected %2 Hz). Auto uses the display OpenNOW is on.").arg(override).arg(detected)
++            return qsTr("Override: %1 Hz (detected %2 Hz). Auto uses the display ModyNOW is on.").arg(override).arg(detected)
+         return detected > 0
+             ? qsTr("Auto: %1 Hz detected on the current display. Only override this when detection is wrong.").arg(detected)
+             : qsTr("Display refresh could not be detected. Choose it so the pacer can schedule frames.")
+@@ -1150,7 +1150,7 @@ QtObject {
+             consoleSurfaceDesiredValue = previous
+             applySetting("launchInConsoleMode", previous)
+             root.consoleSurfaceRequested(previous)
+-            consoleSurfaceError = qsTr("Console mode could not be saved because the OpenNOW core is not ready. The previous mode was restored.")
++            consoleSurfaceError = qsTr("Console mode could not be saved because the ModyNOW core is not ready. The previous mode was restored.")
+             errorReported(consoleSurfaceError)
+             accessibilityAnnounced(lastError)
+             return ""
+@@ -1187,7 +1187,7 @@ QtObject {
+         if (!ready) {
+             if (!ownsConfirmedSetting(key) && Object.prototype.hasOwnProperty.call(confirmedSettings, key))
+                 reconcileSetting(key, Object.keys(settingValues(key, value)).filter(changedKey => changedKey !== key))
+-            errorReported(qsTr("The OpenNOW core is not ready"))
++            errorReported(qsTr("The ModyNOW core is not ready"))
+             return ""
+         }
+         if (resetting) {
+@@ -1214,7 +1214,7 @@ QtObject {
+             return ""
+         shortcutUpdateError = ""
+         if (!ready) {
+-            shortcutUpdateError = qsTr("The OpenNOW core is not ready")
++            shortcutUpdateError = qsTr("The ModyNOW core is not ready")
+             return ""
+         }
+         shortcutUpdateRequestId = coreClient.request("settings.shortcuts.update", {bindings: bindings}, 15000)
+@@ -1226,7 +1226,7 @@ QtObject {
+ 
+     function resetSettings() {
+         if (!ready) {
+-            errorReported(qsTr("The OpenNOW core is not ready"))
++            errorReported(qsTr("The ModyNOW core is not ready"))
+             return
+         }
+         if (resetting) return
+diff --git a/opennow-qt/qml/theme/Theme.qml b/opennow-qt/qml/theme/Theme.qml
+index a29b362..5a16c09 100644
+--- a/opennow-qt/qml/theme/Theme.qml
++++ b/opennow-qt/qml/theme/Theme.qml
+@@ -3,14 +3,14 @@ import QtQuick
+ 
+ QtObject {
+     readonly property var packs: [
+-        {id:"nocturne", name:"Nocturne", author:"OPENNOW", category:"Dark", detail:"SKY GLASS", bg:"#0B0F1A", lightBg:"#EEF3FA", mid:"#252A48", accent:"#7FD4FF", lightAccent:"#12638C"},
+-        {id:"aurora", name:"Aurora", author:"OPENNOW", category:"Dark", detail:"MINT AURORA", bg:"#071A20", lightBg:"#EAF5F2", mid:"#16434A", accent:"#6EE7B7", lightAccent:"#126B4E"},
+-        {id:"kraft", name:"Kraft", author:"OPENNOW", category:"Dark", detail:"WARM BRASS", bg:"#211D17", lightBg:"#F4ECDD", mid:"#756346", accent:"#D3A85C", lightAccent:"#796020"},
+-        {id:"phosphor", name:"Phosphor", author:"OPENNOW", category:"High contrast", detail:"CRT GLOW", bg:"#07120B", lightBg:"#EDF8EA", mid:"#12351D", accent:"#6BFF8A", lightAccent:"#216C31"},
+-        {id:"bone", name:"Bone", author:"OPENNOW", category:"Light", detail:"WARM MINIMAL", bg:"#EEE7DB", darkBg:"#201D18", mid:"#A89578", accent:"#7F6A4D", darkAccent:"#D3BA91"},
+-        {id:"cobalt", name:"Cobalt", author:"OPENNOW", category:"Light", detail:"COBALT PAPER", bg:"#F7F9FF", darkBg:"#0E1730", mid:"#ADC4FF", accent:"#245BDB", darkAccent:"#93B5FF"},
+-        {id:"hibiscus", name:"Hibiscus", author:"OPENNOW", category:"Dark", detail:"ROSE GLASS", bg:"#1F0C18", lightBg:"#FAEDF3", mid:"#642343", accent:"#FF6F9F", lightAccent:"#AA285B"},
+-        {id:"chapel", name:"Chapel", author:"OPENNOW", category:"Dark", detail:"GOLD GLASS", bg:"#151225", lightBg:"#F3EFF9", mid:"#40355D", accent:"#FFD166", lightAccent:"#806017"}
++        {id:"nocturne", name:"Nocturne", author:"MODYNOW", category:"Dark", detail:"SKY GLASS", bg:"#0B0F1A", lightBg:"#EEF3FA", mid:"#252A48", accent:"#7FD4FF", lightAccent:"#12638C"},
++        {id:"aurora", name:"Aurora", author:"MODYNOW", category:"Dark", detail:"MINT AURORA", bg:"#071A20", lightBg:"#EAF5F2", mid:"#16434A", accent:"#6EE7B7", lightAccent:"#126B4E"},
++        {id:"kraft", name:"Kraft", author:"MODYNOW", category:"Dark", detail:"WARM BRASS", bg:"#211D17", lightBg:"#F4ECDD", mid:"#756346", accent:"#D3A85C", lightAccent:"#796020"},
++        {id:"phosphor", name:"Phosphor", author:"MODYNOW", category:"High contrast", detail:"CRT GLOW", bg:"#07120B", lightBg:"#EDF8EA", mid:"#12351D", accent:"#6BFF8A", lightAccent:"#216C31"},
++        {id:"bone", name:"Bone", author:"MODYNOW", category:"Light", detail:"WARM MINIMAL", bg:"#EEE7DB", darkBg:"#201D18", mid:"#A89578", accent:"#7F6A4D", darkAccent:"#D3BA91"},
++        {id:"cobalt", name:"Cobalt", author:"MODYNOW", category:"Light", detail:"COBALT PAPER", bg:"#F7F9FF", darkBg:"#0E1730", mid:"#ADC4FF", accent:"#245BDB", darkAccent:"#93B5FF"},
++        {id:"hibiscus", name:"Hibiscus", author:"MODYNOW", category:"Dark", detail:"ROSE GLASS", bg:"#1F0C18", lightBg:"#FAEDF3", mid:"#642343", accent:"#FF6F9F", lightAccent:"#AA285B"},
++        {id:"chapel", name:"Chapel", author:"MODYNOW", category:"Dark", detail:"GOLD GLASS", bg:"#151225", lightBg:"#F3EFF9", mid:"#40355D", accent:"#FFD166", lightAccent:"#806017"}
+     ]
+     readonly property string mode: String(ShellStore.settings.appTheme || "auto")
+     readonly property string themePack: ShellStore.previewThemePack !== ""
