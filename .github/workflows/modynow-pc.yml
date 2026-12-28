@@ -1,0 +1,111 @@
+name: ModyNOW PC Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ['pc/**', '.github/workflows/modynow-pc.yml']
+permissions:
+  contents: read
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    env:
+      SDL_VERSION: release-3.2.30
+      OPENNOW_BUILD_VERSION: 0.49.0
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone OpenNOW desktop pinned
+        shell: bash
+        run: |
+          git clone https://github.com/OpenCloudGaming/OpenNOW.git upstream
+          cd upstream && git checkout 6099270
+          git apply ../pc/modynow-rebrand.patch
+      - name: ModyNOW icon
+        shell: bash
+        run: |
+          python -c "import base64;open('icon.png','wb').write(base64.b64decode(open('pc/icon.png.b64').read()))"
+          pip install pillow -q
+          python - <<'PY'
+          from PIL import Image
+          import pathlib
+          src=Image.open('icon.png').convert('RGBA')
+          for p in pathlib.Path('upstream/opennow-qt/packaging/icons').glob('opennow-*.png'):
+              try: s=int(p.stem.split('-')[-1])
+              except: continue
+              src.resize((s,s),Image.LANCZOS).save(p)
+          src.resize((1024,1024),Image.LANCZOS).save('upstream/opennow-qt/res/brand/opennow-mark.png')
+          src.save('upstream/logo.png')
+          src.resize((256,256),Image.LANCZOS).save('upstream/opennow-qt/packaging/icons/OpenNOW.ico',sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
+          PY
+      - name: Start Windows Media Foundation installation
+        shell: pwsh
+        working-directory: upstream
+        run: .github/scripts/windows-media-foundation-background.ps1 Start
+      - name: Map stable Windows workspace
+        shell: pwsh
+        working-directory: upstream
+        run: .github/scripts/map-windows-workspace.ps1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup Windows build tools
+        uses: ilammy/msvc-dev-cmd@v1
+        with: {arch: x64}
+      - name: Bound Rust + LLVM
+        shell: pwsh
+        run: |
+          "CARGO_BUILD_JOBS=4" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          choco install llvm ninja -y --no-progress
+          "$env:ProgramFiles\LLVM\bin" | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+          "LIBCLANG_PATH=$env:ProgramFiles\LLVM\bin" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtshadertools
+          cache: true
+      - name: Build and cache SDL3
+        uses: ./upstream/.github/actions/sdl3
+        with:
+          version: ${{ env.SDL_VERSION }}
+          target-arch: x64
+          parallel: 4
+      - name: Finish Media Foundation
+        shell: pwsh
+        working-directory: upstream
+        run: |
+          .github/scripts/windows-media-foundation-background.ps1 Wait
+          .github/scripts/ensure-windows-media-foundation.ps1
+      - name: Configure
+        shell: bash
+        run: |
+          cd /o
+          cmake -S opennow-qt -B build/opennow-qt-release -G "Ninja Multi-Config" -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Release -DOPENNOW_BUILD_VERSION="$OPENNOW_BUILD_VERSION" -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/SDL-install"
+      - name: Build
+        shell: bash
+        run: cd /o && cmake --build build/opennow-qt-release --config Release --parallel 4
+      - name: Package ZIP + setup
+        shell: bash
+        run: |
+          cd /o && mkdir -p build/qt-packages
+          cpack --config build/opennow-qt-release/CPackConfig.cmake -C Release -G ZIP -B build/qt-packages
+          ls -lh build/qt-packages
+      - name: Rename ModyNOW + setup.exe
+        shell: pwsh
+        working-directory: upstream
+        run: |
+          $zip=@(Get-ChildItem build/qt-packages -Filter *.zip)[0]
+          $payload=Join-Path $env:RUNNER_TEMP "setup-payload"
+          Expand-Archive $zip.FullName $payload
+          $setup=Join-Path (Resolve-Path build/qt-packages) "ModyNOW-PC-v49-setup.exe"
+          ./opennow-qt/packaging/windows/build-setup.ps1 -Payload $payload -Version 0.49.0 -Arch x64 -OutputFile $setup
+          Copy-Item $zip.FullName build/qt-packages/ModyNOW-PC-v49.zip
+          Get-ChildItem build/qt-packages | Format-Table Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModyNOW-PC-v49
+          path: |
+            upstream/build/qt-packages/ModyNOW-PC-v49.zip
+            upstream/build/qt-packages/ModyNOW-PC-v49-setup.exe
+          if-no-files-found: error
