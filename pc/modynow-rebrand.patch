@@ -3360,3 +3360,67 @@ index 9a0b1ef..ce11de1 100644
              "CMAKE=${CMAKE_COMMAND}"
              "${CARGO_EXECUTABLE}" build
              --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/../native/opennow-streamer/Cargo.toml"
+diff --git a/opennow-qt/packaging/windows-release-binaries.txt b/opennow-qt/packaging/windows-release-binaries.txt
+index b71a445..d883f6e 100644
+--- a/opennow-qt/packaging/windows-release-binaries.txt
++++ b/opennow-qt/packaging/windows-release-binaries.txt
+@@ -1,4 +1,4 @@
+-OpenNOW.exe
++ModyNOW.exe
+ opennow-core.exe
+ opennow-acceptance-verify.exe
+ opennow-update-helper.exe
+diff --git a/opennow-qt/packaging/windows-release.ps1 b/opennow-qt/packaging/windows-release.ps1
+index 0e83723..d22b462 100644
+--- a/opennow-qt/packaging/windows-release.ps1
++++ b/opennow-qt/packaging/windows-release.ps1
+@@ -11,7 +11,7 @@ function Resolve-OpenNowSetupPayload {
+     $roots = @($candidates | Where-Object {
+         $candidate = $_
+         if ($candidate.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+-        foreach ($relative in @("bin\OpenNOW.exe", "bin\opennow-core.exe", "bin\opennow-update-helper.exe")) {
++        foreach ($relative in @("bin\ModyNOW.exe", "bin\opennow-core.exe", "bin\opennow-update-helper.exe")) {
+             if (-not (Test-Path -LiteralPath (Join-Path $candidate.FullName $relative) -PathType Leaf)) {
+                 return $false
+             }
+diff --git a/opennow-qt/packaging/windows/setup.iss b/opennow-qt/packaging/windows/setup.iss
+index d28ecbc..2755fb4 100644
+--- a/opennow-qt/packaging/windows/setup.iss
++++ b/opennow-qt/packaging/windows/setup.iss
+@@ -15,28 +15,28 @@
+   #error Compile with /DDestinationConflictMessage from locales/en.json
+ #endif
+ 
+-#define AppName "OpenNOW"
+-#define AppExeName "OpenNOW.exe"
+-#define AppPublisher "OpenCloudGaming"
++#define AppName "ModyNOW"
++#define AppExeName "ModyNOW.exe"
++#define AppPublisher "mody177177-cmyk"
+ #define StableUpgradeCode "{6E81F7AE-B19D-4E87-A94A-2B2F01EBF762}"
+ #define NightlyUpgradeCode "{9661F4F8-656C-4B64-9035-01B04F4822B1}"
+ #define SupporterUpgradeCode "{B3AF8A40-5F44-445A-AD99-CECE00593601}"
+ 
+ [Setup]
+-AppId={{7E2A9C14-6B0D-4E58-9F31-0C8A5D2B6E17}
++AppId={{0E61411C-880B-4580-B926-382E0E3A751E}
+ AppName={#AppName}
+ AppVersion={#AppVersion}
+ AppPublisher={#AppPublisher}
+-AppPublisherURL=https://github.com/OpenCloudGaming/OpenNOW
+-AppSupportURL=https://github.com/OpenCloudGaming/OpenNOW
+-DefaultDirName={localappdata}\OpenNOW
++AppPublisherURL=https://github.com/mody177177-cmyk/ModyNOW
++AppSupportURL=https://github.com/mody177177-cmyk/ModyNOW
++DefaultDirName={localappdata}\ModyNOW
+ DisableDirPage=no
+ AppendDefaultDirName=yes
+ AllowRootDirectory=no
+ UsePreviousAppDir=yes
+ DisableProgramGroupPage=yes
+ PrivilegesRequired=lowest
+-OutputBaseFilename=OpenNOW-setup
++OutputBaseFilename=ModyNOW-setup
+ OutputDir=output
+ Compression=lzma2
+ SolidCompression=yes
