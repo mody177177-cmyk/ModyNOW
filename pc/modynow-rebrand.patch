@@ -3250,3 +3250,21 @@ index a29b362..5a16c09 100644
      ]
      readonly property string mode: String(ShellStore.settings.appTheme || "auto")
      readonly property string themePack: ShellStore.previewThemePack !== ""
+diff --git a/.github/scripts/map-windows-workspace.ps1 b/.github/scripts/map-windows-workspace.ps1
+index c21dab6..4dc3793 100644
+--- a/.github/scripts/map-windows-workspace.ps1
++++ b/.github/scripts/map-windows-workspace.ps1
+@@ -3,7 +3,12 @@ $ErrorActionPreference = "Stop"
+ if (Test-Path O:\) {
+     throw "The stable Windows CI workspace drive O: is already in use."
+ }
+-subst O: $env:GITHUB_WORKSPACE
++$checkout = $env:GITHUB_WORKSPACE
++if (-not (Test-Path (Join-Path $checkout "opennow-qt\CMakeLists.txt"))) {
++    # ModyNOW repo layout: upstream checkout lives in upstream/ subfolder.
++    $checkout = Join-Path $env:GITHUB_WORKSPACE "upstream"
++}
++subst O: $checkout
+ if ($LASTEXITCODE -ne 0 -or -not (Test-Path O:\opennow-qt\CMakeLists.txt)) {
+     throw "Could not map the checkout to the stable Windows CI workspace O:."
+ }
